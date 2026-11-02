@@ -1,6 +1,6 @@
 # Archery Shoot Finder
 
-Archery Shoot Finder is a Gatsby 5 and React 18 web app for finding archery shoots and venues. It includes shoot and venue directories, an interactive Google Map, user accounts, and a portal for venue users.
+Archery Shoot Finder is a Gatsby 5 and React 18 web app for finding archery shoots and venues. It includes shoot and venue directories and an interactive Google Map. Account and portal features are being developed in stages.
 
 ## Features
 
@@ -8,7 +8,8 @@ Archery Shoot Finder is a Gatsby 5 and React 18 web app for finding archery shoo
 - Browse venues in the venue directory and view individual venue spotlight pages.
 - View shoot and venue locations with the Google Maps integration.
 - Use the responsive interface and installable PWA features.
-- Access account and venue portal flows, including Snipcart integration.
+- Send account inquiries through feedback forms during the Public/User MVP.
+- Planned account access: Stytch for the future shooter portal and Snipcart for venue accounts in the Venue MVP.
 
 ## Requirements
 
@@ -65,8 +66,8 @@ Pages use Gatsby GraphQL data such as `allShootsJson` and `allVenuesJson`. The e
 
 - **Directory source:** MongoDB is the sole source for public venue, shoot, association, and shoot group records. Gatsby reads the selected database at build time and exposes these records as GraphQL nodes. There is no local JSON fallback. A deployment without a MongoDB URI does not have the public directory data required by the pages.
 - **Required identifiers:** venue records need `venueId`; shoot records need `shootId` and `venueId`; association records need `acronym` for the current Gatsby schema and links. The schema also marks venue `isClaimed` as non-nullable. Validate real documents against that requirement before a production build.
-- **Account scope:** Snipcart supplies portal sign-in. The order webhook associates a venue with a Snipcart user ID, but the portal does not yet persist venue or shoot edits, and subscription lifecycle state is not fully synchronized. Do not treat the portal as self-service venue management or subscription status as authoritative until those write and lifecycle paths are implemented and verified.
-- **MVP launch scope:** the implemented public experience is browsing/filtering event and venue directories, viewing map pins, and opening venue spotlight pages. Snipcart login and checkout UI are present. Venue/shoot editing, analytics, and dependable subscription lifecycle management are not launch-ready capabilities. Pricing copy that advertises analytics should be considered a product claim to resolve before launch.
+- **Account scope:** During the Public/User MVP, account links lead to feedback forms; shooter accounts are not available yet. The future shooter portal is planned to use Stytch login. Venue account links currently lead to feedback forms and are planned to use Snipcart login in the Venue MVP. Venue portal management features and subscription lifecycle handling remain under development; do not treat the current portal as self-service venue management or subscription status as authoritative until those paths are implemented and verified.
+- **MVP launch scope:** the implemented public experience is browsing/filtering event and venue directories, viewing map pins, and opening venue spotlight pages. Account links currently collect feedback. Venue/shoot editing, analytics, and dependable subscription lifecycle management are not launch-ready capabilities. Pricing copy that advertises analytics should be considered a product claim to resolve before launch.
 - **Legacy scaffolding:** current source inspection found no `shootService.js` or local shoot/venue JSON data files. Recheck before adding replacements; do not maintain a second source of truth.
 
 Filter behavior lives in `src/utils/shootFilters.js` and `src/utils/venueFilters.js`. The Google Maps component is `src/components/map/map.js` and uses `@react-google-maps/api`.

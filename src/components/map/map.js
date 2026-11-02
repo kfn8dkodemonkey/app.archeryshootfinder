@@ -117,42 +117,36 @@ const MapComponent = ({
     }
 
     // Existing shoot markers logic (for non-venue tabs)
-    return enrichedShoots
-      .map(shoot => {
-        const location = getEffectiveShootLocation(shoot)
-        if (!location) {
-          console.warn(
-            `Skipping marker for ${
-              shoot.sname || "Unnamed shoot"
-            }: No effective location available`
+    return enrichedShoots.map(shoot => {
+      const eventLocations = Array.isArray(shoot.eventLocations)
+        ? shoot.eventLocations.filter(location =>
+            location &&
+            Object.values(location).some(value => value != null && value !== "")
           )
-          return null
-        }
-        const lat = parseFloat(location.lat)
-        const lng = parseFloat(location.lng)
-        if (
-          isNaN(lat) ||
-          isNaN(lng) ||
-          lat < -90 ||
-          lat > 90 ||
-          lng < -180 ||
-          lng > 180
-        ) {
-          console.warn(
-            `Skipping marker for ${
-              shoot.sname || "Unnamed shoot"
-            }: Invalid coordinates (${location.lat}, ${location.lng})`
-          )
-          return null
-        }
-        const position = { lat, lng }
-        return {
-          position,
-          shoot,
-          key: shoot.shootId || shoot.id || `${shoot.sname}-${lat}-${lng}`,
-        }
-      })
-      .filter(Boolean) // Remove null entries
+        : []
+      const location = eventLocations[0] || shoot.venue?.location
+      if (!location) return null
+
+      const lat = parseFloat(location.lat)
+      const lng = parseFloat(location.lng)
+      if (
+        isNaN(lat) ||
+        isNaN(lng) ||
+        lat < -90 ||
+        lat > 90 ||
+        lng < -180 ||
+        lng > 180
+      ) {
+        return null
+      }
+      const position = { lat, lng }
+      return {
+        position,
+        shoot: { ...shoot, effectiveLocation: location },
+        key: shoot.shootId || shoot.id || `${shoot.sname}-${lat}-${lng}`,
+      }
+    })
+      .filter(Boolean)
   }, [enrichedShoots, venues, activeTab]) // Added venues to deps
 
   const handleMarkerClick = marker => {

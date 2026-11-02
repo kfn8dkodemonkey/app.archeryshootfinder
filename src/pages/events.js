@@ -70,7 +70,6 @@ export const query = graphql`
             rulebookUrl
           }
         }
-        useVenueLocation
         location {
           address
           city
@@ -80,6 +79,15 @@ export const query = graphql`
           lng
         }
         shootLocation {
+          address
+          city
+          state
+          zip
+          lat
+          lng
+        }
+        eventLocations {
+          name
           address
           city
           state

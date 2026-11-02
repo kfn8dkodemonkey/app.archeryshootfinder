@@ -1,11 +1,11 @@
 import mongoose from "mongoose"
 
 const ShootSchema = new mongoose.Schema({
-  shootId: { type: Number, required: true, unique: true },
+  shootId: { type: String, required: true, unique: true, trim: true },
   sname: { type: String, default: "" },
   seriesName: { type: String, default: "" },
   isLeague: { type: Boolean, default: false },
-  isDestination: { type: Boolean, default: null },
+  isDestination: { type: Boolean, default: false },
   slug: { type: String, default: "" },
   venueId: { type: String, required: true },
   associationType: String,
@@ -57,20 +57,25 @@ const ShootSchema = new mongoose.Schema({
     lat: Number,
     lng: Number,
   },
-  useVenueLocation: Boolean,
 
   // V2 fields are additive so existing records and consumers remain supported.
-  eventLocations: [
-    {
-      name: String,
-      address: String,
-      city: String,
-      state: String,
-      zip: String,
-      lat: Number,
-      lng: Number,
+  eventLocations: {
+    type: [
+      {
+        name: String,
+        address: String,
+        city: String,
+        state: String,
+        zip: String,
+        lat: Number,
+        lng: Number,
+      },
+    ],
+    validate: {
+      validator: locations => !Array.isArray(locations) || locations.length <= 1,
+      message: "Each Shoot can have at most one physical event location",
     },
-  ],
+  },
   group: {
     groupId: String,
     groupName: String,

@@ -25,9 +25,9 @@ These are the intended product meanings. Keep them distinct from current field n
 
 ### Current field mapping constraints
 
-- `Shoot.venueId` / `Shoot.venue` currently link a shoot to a `VenuesJson` record; under the intended model this record represents the organizing organization. `Venue.location` is the organization's base address; shoot location fields (`location`, `shootLocation`, `useVenueLocation`) determine the physical event site. Treat the base address as the event site only when the shoot explicitly uses it.
+- `Shoot.venueId` / `Shoot.venue` link a Shoot to its organizing Venue. `Venue.location` is the organization’s base address. Store a known physical event location on the Shoot; if absent, Gatsby may use the Venue location for display and mapping. `useVenueLocation` is retired and must not be used for new data or app behavior.
 - Current shoot grouping uses `seriesName` and `isLeague`. Confirm source records before assuming these fields distinguish every League, Series, or Destination title; do not invent or derive a parent title from a location.
-- `isDestination` is projected and exposed in Gatsby's `ShootsJson` schema, but is not currently declared in `models/Shoot.js`. Reconcile this mismatch before relying on Mongoose validation or adding destination behavior there.
+- Gatsby and the app Mongoose model expose `isDestination` as a Boolean field consumed from MongoDB; Gatsby does not calculate overnight status.
 - Do not assume a dedicated destination title or a normalized group identifier exists in MongoDB. Inspect current records and preserve legacy values when designing any new fields or migration.
 
 ## Development rules
@@ -89,3 +89,13 @@ When explicitly asked to run a full app code review, adhere to these analytical 
   2. Dead Code & Unused Files (Candidates for deletion)
   3. Security & Credential Isolation Gaps
   4. Architectural Violations
+
+
+## MongoDB data contract and app behavior
+
+- MongoDB is the app data source. Gatsby reads records from the database and renders the app experience.
+- The app consumes `shootId` as a stable string reference namespaced by source (for example, `nfaa:123`). Use it consistently for Shoot references and React keys.
+- Venue `isClaimed` and Shoot `isVerified`, `isLeague`, and `isDestination` are stored values with distinct meanings. The app must not infer one from another.
+- Venue admins can manage their Venue and event information through authorized app flows. Claiming a Venue does not verify its Shoots. Registration and cancellation state changes belong to app/server flows; cancellation retains records and clears claim and Shoot verification states.
+- Gatsby reads stored domain values and applies presentation behavior: mode routing by each Shoot’s `isDestination`, date-based expiration, grouping, filters, and map/list synchronization.
+- For location display and mapping, use the Shoot location when present; otherwise fall back to the Venue location. `useVenueLocation` is retired and must not be used by app behavior.

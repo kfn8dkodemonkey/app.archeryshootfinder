@@ -60,7 +60,6 @@ const SHOOT_PROJECTION = {
   description: 1,
   shootLocation: 1,
   location: 1,
-  useVenueLocation: 1,
   date: 1,
   endDate: 1,
   startTime: 1,
@@ -237,12 +236,16 @@ exports.sourceNodes = async ({
           shootId,
           venueId,
           groupId: shoot.group?.groupId,
-          // ASFinder-Dev stores the physical shoot site in eventLocations.
-          // Keep the legacy array intact and expose its first site through the
-          // canonical single-location field consumed by event cards and maps.
-          shootLocation:
-            shoot.shootLocation ||
-            (Array.isArray(shoot.eventLocations) ? shoot.eventLocations[0] : null),
+          // Keep the physical event location sourced from eventLocations.
+          // Legacy Shoot.location fields are not the event-location source.
+          shootLocation: Array.isArray(shoot.eventLocations)
+            ? shoot.eventLocations.find(location =>
+                location &&
+                Object.values(location).some(
+                  value => value != null && value !== ""
+                )
+              ) || null
+            : null,
         },
       })
     })
@@ -394,7 +397,6 @@ exports.createSchemaCustomization = ({ actions }) => {
       association: AssociationsJson @link(by: "acronym", from: "associationType")
       location: Location
       shootLocation: Location
-      useVenueLocation: Boolean
       date: Date
       endDate: Date
       startTime: String

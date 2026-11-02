@@ -779,3 +779,30 @@ html .snip-footer {
   text-transform: uppercase;
   font-size: 18px;
 }
+
+@media (max-width: 576px) {
+  .shoot-details-table {
+    table-layout: auto !important;
+  }
+
+  .shoot-details-table thead th:first-child,
+  .shoot-details-table tbody tr:not([id]) td:first-child {
+    width: 42% !important;
+  }
+
+  .shoot-details-table thead th:nth-child(2),
+  .shoot-details-table tbody tr:not([id]) td:nth-child(2) {
+    width: 58% !important;
+  }
+
+  .shoot-details-table tbody tr:not([id]) td {
+    padding: 0.5rem !important;
+    vertical-align: top !important;
+    overflow-wrap: anywhere;
+  }
+
+  .shoot-details-table tbody tr:not([id]) td:first-child .btn {
+    white-space: normal;
+    padding: 0.25rem 0.4rem;
+  }
+}

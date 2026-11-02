@@ -467,27 +467,24 @@ const ShootAccordionItem = ({
                       {shoot.venue && ` · ${venueLabel(shoot)}`}
                     </div>
                   </div>
-                  <div className="d-flex flex-wrap align-items-center gap-2">
-                    {generalRulesUrl ? (
-                      <a
-                        href={generalRulesUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn btn-sm btn-outline-info"
-                      >
-                        {associationAbbreviation
-                          ? `${associationAbbreviation} Rules`
-                          : "Rules"}
-                      </a>
-                    ) : (
-                      <span className="small text-muted">Rules not listed</span>
-                    )}
-                    {regButton(shoot)}
-                  </div>
                 </div>
                 {hasUniqueDescription && (
                   <p className="mb-0 mt-3">{shoot.description}</p>
                 )}
+                <div className="small mt-3">
+                  <strong>Rules:</strong>{" "}
+                  {generalRulesUrl ? (
+                    <a href={generalRulesUrl} target="_blank" rel="noopener noreferrer">
+                      {associationAbbreviation ? `${associationAbbreviation} Rules` : "View rules"}
+                    </a>
+                  ) : (
+                    <span className="text-muted">Not listed</span>
+                  )}
+                </div>
+                <div className="small mt-2">
+                  <strong>Registration:</strong>{" "}
+                  {regButton(shoot) || <span className="text-muted">Not listed</span>}
+                </div>
                 {fields.length > 0 && (
                   <div className="d-flex flex-wrap gap-2 mt-3">
                     {fields.map(([label, fieldValue]) => (
@@ -647,14 +644,6 @@ const ShootAccordionItem = ({
                       </a>
                     </div>
                   )}
-                  {!groupAssociation.websiteUrl && isDestinationGroup && (
-                    <ul className="list-unstyled mb-0 small mt-2">
-                      {eventContact.phone && <li><i className="bi bi-telephone me-2" aria-hidden="true" /><a href={`tel:${eventContact.phone}`}>{eventContact.phone}</a></li>}
-                      {eventContact.email && <li><i className="bi bi-envelope me-2" aria-hidden="true" /><a href={`mailto:${eventContact.email}`}>{eventContact.email}</a></li>}
-                      {eventContact.website && <li><i className="bi bi-globe me-2" aria-hidden="true" /><a href={eventContact.website} target="_blank" rel="noopener noreferrer">Venue website</a></li>}
-                      {!hasVenueContact(eventContact) && <li className="text-muted">Contact info has not been added.</li>}
-                    </ul>
-                  )}
                 </section>
               ) : variant === "events" ? (
                 <section className="d-flex flex-column flex-md-row justify-content-between gap-2 border-bottom pb-3 mb-3">
@@ -676,11 +665,8 @@ const ShootAccordionItem = ({
             <table className="table table-bordered table-striped table-sm align-top mb-3 shoot-details-table" style={{ width: "100%", tableLayout: "fixed" }}>
               <thead className="table-dark">
                 <tr>
-                  <th aria-label="Verification status" style={{ width: "14%" }}></th>
-                  <th style={{ width: "20%" }}>Date</th>
-                  <th style={{ width: "26%" }}>Event name</th>
-                  <th className="text-center" style={{ width: "20%" }}>Reg</th>
-                  <th style={{ width: "20%" }}>Details</th>
+                  <th style={{ width: "40%" }}>Date</th>
+                  <th style={{ width: "60%" }}>Event</th>
                 </tr>
               </thead>
               <tbody>
@@ -692,8 +678,13 @@ const ShootAccordionItem = ({
                   const shootEmail = shootVenue.contact?.email || ""
                   const shootWebsite = shootVenue.contact?.website || ""
                   const physicalLocation = resolveLoc(s)
-                  const showPhysicalAddress = s.useVenueLocation !== true && s.useVenueLocation !== "true"
-                  const physicalAddress = [physicalLocation.address, physicalLocation.city, physicalLocation.state, physicalLocation.zip].filter(Boolean).join(", ")
+                  const hasMapCoordinates =
+                    Number.isFinite(parseFloat(physicalLocation.lat)) &&
+                    Number.isFinite(parseFloat(physicalLocation.lng))
+                  const displayLocation = physicalLocation.address || physicalLocation.city || physicalLocation.state
+                    ? physicalLocation
+                    : shootVenue.location || {}
+                  const physicalAddress = [displayLocation.address, displayLocation.city, displayLocation.state, displayLocation.zip].filter(Boolean).join(", ")
                   const generalRulesUrl = s.association?.ruleBooks?.find(
                     rulebook =>
                       /general/i.test(rulebook.ruleName || "") &&
@@ -702,7 +693,7 @@ const ShootAccordionItem = ({
 
                   const detailsId = `shoot-details-${s.shootId || s.id || idx}`
                   const hasDetails = Boolean(
-                    s.description || showPhysicalAddress && physicalAddress ||
+                    s.description || physicalAddress ||
                     s.bowTypes?.length || s.skillLevel?.length || s.entryFee ||
                     s.shootFormat?.length || s.shootClass?.length || s.amenities?.length ||
                     shootPhone || shootEmail || shootWebsite
@@ -710,52 +701,65 @@ const ShootAccordionItem = ({
 
                   return (
                     <>
-                    <tr key={s.shootId || s.id || idx}>
-                      <td className="align-top">
-                        <span className={`badge ${getStatusInfo(s).className}`}>{getStatusInfo(s).label}</span>
-                      </td>
-                      <td>{formatDateShort(s.date, s.endDate)}</td>
-                      <td className="fw-semibold">
-                        {s.sname || s.seriesName || "Event"}
-                      </td>
-                      <td className="text-center align-top">
-                        {regButton(s) || (
-                          <a href={`#${registrationInfoId}`} className="small">
-                            Registration info
-                          </a>
-                        )}
-                      </td>
-                      <td className="align-top">
+                    <tr key={s.shootId || s.id || idx} className="p-3">
+                      <td className="align-middle p-3" style={{ width: "40%" }}>
+                        <div>{formatDateShort(s.date, s.endDate)}</div>
                         {hasDetails ? (
-                          <button className="btn btn-sm btn-outline-secondary" type="button" onClick={() => setOpenDetails(current => ({ ...current, [detailsId]: !current[detailsId] }))} aria-expanded={Boolean(openDetails[detailsId])} aria-controls={detailsId}>
+                          <button className="btn btn-sm btn-outline-secondary mt-2" type="button" onClick={() => setOpenDetails(current => ({ ...current, [detailsId]: !current[detailsId] }))} aria-expanded={Boolean(openDetails[detailsId])} aria-controls={detailsId}>
                             {openDetails[detailsId] ? "Hide details" : "Details"}
                           </button>
-                        ) : <span className="text-muted">—</span>}
+                        ) : null}
+                      </td>
+                      <td className="fw-semibold align-middle p-3" style={{ width: "60%" }}>
+                        {s.sname || s.seriesName || "Event"}
                       </td>
                     </tr>
                     {hasDetails && (
                       <tr key={`${s.shootId || s.id || idx}-details`} id={detailsId} hidden={!openDetails[detailsId]}>
-                        <td colSpan="5" style={{ overflowWrap: "anywhere" }}>
-                          <div className="row g-3 small" style={{ minWidth: 0 }}> 
-                            <section className="col-12 col-lg-8" aria-label="Event details">
-                              <h4 className="h6 fw-bold border-bottom pb-2 mb-3">Event details</h4>
-                              <div className="row g-2">
-                                <div className="col-12"><strong>Description:</strong> {s.description || "Not Listed"}</div>
-                                <div className="col-12"><strong>Rules:</strong> {generalRulesUrl ? <a href={generalRulesUrl} target="_blank" rel="noopener noreferrer">{associationAbbreviation ? `${associationAbbreviation} Rules` : "Rules"}</a> : "Not Listed"}</div>
-                                <div className="col-12 col-md-6"><strong>Event address:</strong> {showPhysicalAddress && physicalAddress ? physicalAddress : "Not Listed"}</div>
-                                <div className="col-12 col-md-6"><strong>Bow type:</strong> {s.bowTypes?.length ? s.bowTypes.join(", ") : "Not Listed"}</div>
-                                <div className="col-12 col-md-6"><strong>Skill level:</strong> {s.skillLevel?.length ? s.skillLevel.join(", ") : "Not Listed"}</div>
-                                <div className="col-12 col-md-6"><strong>Entry fee:</strong> {s.entryFee || "Not Listed"}</div>
-                                <div className="col-12 col-md-6"><strong>Format:</strong> {s.shootFormat?.length ? s.shootFormat.join(", ") : "Not Listed"}</div>
-                                <div className="col-12 col-md-6"><strong>Classes:</strong> {s.shootClass?.length ? s.shootClass.join(", ") : "Not Listed"}</div>
-                                <div className="col-12"><strong>Amenities:</strong> {s.amenities?.length ? s.amenities.join(", ") : "Not Listed"}</div>
+                        <td colSpan="2" className="p-3" style={{ overflowWrap: "anywhere" }}>
+                          <div className="row g-3 small" style={{ minWidth: 0 }}>
+                            <section className="col-12" aria-label="Event information">
+                              <div className="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+                                <h4 className="h6 fw-bold mb-0">Event information</h4>
+                                <div className="text-end"><strong>Entry fee:</strong> {s.entryFee || "Not Listed"}</div>
                               </div>
+                              <div className="row g-2">
+                                <div className="col-12"><span className={`badge ${getStatusInfo(s).className}`}>{getStatusInfo(s).label}</span></div>
+                                <div className="col-12"><strong>Description:</strong> {s.description || "Not Listed"}</div>
+                                <div className="col-12 col-md-6"><strong>Rules:</strong> {generalRulesUrl ? <a href={generalRulesUrl} target="_blank" rel="noopener noreferrer">{associationAbbreviation ? `${associationAbbreviation} Rules` : "Rules"}</a> : "Not Listed"}</div>
+                                <div className="col-12">
+                                  <strong>Registration:</strong>{" "}
+                                  {regButton(s)}
+                                  {s.venue?.contact?.membershipUrl && (
+                                    <a className="ms-2" href={s.venue.contact.membershipUrl} target="_blank" rel="noopener noreferrer">Registration information</a>
+                                  )}
+                                  {venueMembershipRequirement(s.venue?.isMembership) && (
+                                    <span className="ms-2"><strong>Venue requirement:</strong> {venueMembershipRequirement(s.venue.isMembership)}</span>
+                                  )}
+                                  {!s.registrationUrl && !s.registerUrl && !s.venue?.contact?.membershipUrl && (
+                                    <span className="text-muted">Not listed</span>
+                                  )}
+                                </div>
+                              </div>
+                              <table className="table table-sm table-bordered mt-3 mb-0">
+                                <tbody>
+                                  <tr><th scope="row">Bow type</th><td>{s.bowTypes?.length ? s.bowTypes.join(", ") : "Not Listed"}</td></tr>
+                                  <tr><th scope="row">Skill level</th><td>{s.skillLevel?.length ? s.skillLevel.join(", ") : "Not Listed"}</td></tr>
+                                  <tr><th scope="row">Format</th><td>{s.shootFormat?.length ? s.shootFormat.join(", ") : "Not Listed"}</td></tr>
+                                  <tr><th scope="row">Classes</th><td>{s.shootClass?.length ? s.shootClass.join(", ") : "Not Listed"}</td></tr>
+                                  <tr><th scope="row">Amenities</th><td>{s.amenities?.length ? s.amenities.join(", ") : "Not Listed"}</td></tr>
+                                </tbody>
+                              </table>
                             </section>
-                            <section className="col-12 col-lg-4 border-lg-start ps-lg-4" aria-label="Venue contact">
-                              <h4 className="h6 fw-bold border-bottom pb-2 mb-3">Venue contact</h4>
-                              <p className="mb-2"><strong>Phone:</strong> {shootPhone || "Not Listed"}</p>
-                              <p className="mb-2"><strong>Email:</strong> {shootEmail || "Not Listed"}</p>
-                              <p className="mb-0"><strong>Website:</strong> {shootWebsite || "Not Listed"}</p>
+                            <section className="col-12 border-top pt-3" aria-label="Venue and event information">
+                              <h4 className="h6 fw-bold border-bottom pb-2 mb-3">Venue / Event Information</h4>
+                              <div className="row g-2">
+                                <div className="col-12"><strong>Venue:</strong> {s.venue?.vname || "Not Listed"}</div>
+                                <div className="col-12 d-flex flex-wrap align-items-center gap-2"><span><strong>Event address:</strong> {physicalAddress || "Not Listed"}</span>{hasMapCoordinates && <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => onSelectShoot?.(s)}><i className="bi bi-geo-alt-fill me-1" aria-hidden="true" />Show on map</button>}</div>
+                                <div className="col-12 col-md-6"><strong>Phone:</strong> {s.contact?.phone || shootPhone || "Not Listed"}</div>
+                                <div className="col-12 col-md-6"><strong>Email:</strong> {s.contact?.email || shootEmail || "Not Listed"}</div>
+                                <div className="col-12 col-md-6"><strong>Website:</strong> {s.contact?.website || shootWebsite || "Not Listed"}</div>
+                              </div>
                             </section>
                           </div>
                         </td>
@@ -768,59 +772,6 @@ const ShootAccordionItem = ({
             </table>
           </div>
 
-          <div id={registrationInfoId} className="border-top pt-2 mt-2">
-            <h3 className="fs-5 fw-bold">Registration</h3>
-            {registrationVenues.map((s, index) => {
-              const registrationVenue = s.venue || {}
-              const phone = registrationVenue.contact?.phone || ""
-              const email = registrationVenue.contact?.email || ""
-              const membershipUrl = registrationVenue.contact?.membershipUrl
-              const requirement = venueMembershipRequirement(
-                registrationVenue.isMembership
-              )
-
-              return (
-                <div
-                  key={`${registrationVenue.venueId || venueLabel(s)}-${index}`}
-                  className="mb-3"
-                >
-                  <p className="mb-1 fw-semibold">{venueLabel(s)}</p>
-                  {requirement && (
-                    <p className="mb-1">
-                      <strong>Venue registration requirement:</strong>{" "}
-                      {requirement}
-                    </p>
-                  )}
-                  {membershipUrl ? (
-                    <a
-                      href={membershipUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn btn-sm btn-outline-primary"
-                    >
-                      Membership / registration information
-                    </a>
-                  ) : (
-                    <p className="mb-0">
-                      No Registration Info Available at this time. Contact{" "}
-                      {venueLabel(s)}
-                      {phone && (
-                        <>
-                          {" at "}
-                          <a href={`tel:${phone}`}>{phone}</a>
-                        </>
-                      )}
-                      {phone && email && " or "}
-                      {!phone && email && " at "}
-                      {email && <a href={`mailto:${email}`}>{email}</a>}
-                      {!phone && !email && " directly"}
-                      .
-                    </p>
-                  )}
-                </div>
-              )
-            })}
-              </div>
             </>
           )}
         </div>

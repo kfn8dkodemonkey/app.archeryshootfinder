@@ -6,10 +6,14 @@ export const getEffectiveShootLocation = shoot => {
   if (!shoot) return null
   if (shoot.effectiveLocation) return shoot.effectiveLocation
 
-  const shootLocation = shoot.shootLocation || shoot.location
-  if (shootLocation && Object.values(shootLocation).some(value => value != null && value !== "")) {
-    return shootLocation
-  }
+  const eventLocations = Array.isArray(shoot.eventLocations)
+    ? shoot.eventLocations.filter(location =>
+        location &&
+        Object.values(location).some(value => value != null && value !== "")
+      )
+    : []
+
+  if (eventLocations.length > 0) return eventLocations[0]
 
   return shoot.venue?.location || null
 }
