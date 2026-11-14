@@ -1,6 +1,16 @@
 import mongoose from "mongoose"
 
-const GROUP_TYPES = ["league", "series", "destination"]
+const GROUP_TYPES = [
+  "league",
+  "series",
+  "destination",
+  "assocLeague",
+  "assocSeries",
+  "assocCircuit",
+  "localLeague",
+  "localSeries",
+  "localCircuit",
+]
 
 const ShootGroupSchema = new mongoose.Schema(
   {

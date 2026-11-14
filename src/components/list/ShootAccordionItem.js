@@ -139,7 +139,7 @@ const ShootAccordionItem = ({
   // Must be inside the component — after first/venue exist
   const groupType = String(first.group?.groupType || "").toLowerCase()
   const isLeagueGroup =
-    groupType === "league" ||
+    ["league", "assocleague", "localleague"].includes(groupType) ||
     first.isLeague === true ||
     first.isLeague === "true"
   const isDestinationGroup = variant === "destination"
