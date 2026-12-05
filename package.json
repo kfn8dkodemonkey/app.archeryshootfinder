@@ -65,4 +65,7 @@
     "msgpackr-extract@3.0.4": true,
     "sharp@0.32.6": true
   }
+  "overrides": {
+    "sharp": "0.32.6"
+  }
 }
