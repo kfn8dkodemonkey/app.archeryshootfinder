@@ -21,7 +21,7 @@
     "mongoose": "^9.9.1",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "sharp": "^0.33.5"
+    "sharp": "0.32.6"
   },
   "devDependencies": {
     "ajv": "^8.20.0",
@@ -48,10 +48,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/archeryshootfinder/archery-shoot-finder"
+    "url": "https://github.com/kfn8dkodemonkey/app.archeryshootfinder.git"
   },
   "bugs": {
-    "url": "https://github.com/archeryshootfinder/archery-shoot-finder/issues"
+    "url": "https://github.com/kfn8dkodemonkey/app.archeryshootfinder/issues"
   },
   "allowScripts": {
     "core-js@2.6.12": true,
@@ -64,7 +64,7 @@
     "lmdb@2.5.3": true,
     "msgpackr-extract@3.0.4": true,
     "sharp@0.32.6": true
-  }
+  },
   "overrides": {
     "sharp": "0.32.6"
   }
