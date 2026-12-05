@@ -145,7 +145,7 @@ const Profile = ({ user: propUser, data }) => {
   // ]
 
   return (
-    <div>
+    <div className="profile-page">
       {/* View Header */}
       {/* ========== VENUE DETAILS FORM (no card, no slide) ========== */}
       <div className="mb-4">

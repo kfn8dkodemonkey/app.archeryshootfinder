@@ -1,0 +1,102 @@
+{
+  "repository": "Kaffeianted-Kodemonkey/app.archeryshootfinder",
+  "retrievedAtUtc": "2026-11-20T15:13:12.792944+00:00",
+  "issues": {
+    "58": {
+      "body": "## Scope\nVerify the current V2 frontend integration using the explicit development target and read-only `ASFinder-Dev` data. Validate Gatsby sourcing, GraphQL schema/query compilation, and generated public page data using aggregate counts only.\n\n## Exclusions\nNo production database access, MongoDB writes, scraper changes, schema/query corrections, or redesign work. Report any necessary correction separately for approval.\n\n## Acceptance criteria\n- Confirm the effective target is `development` / `ASFinder-Dev` before connecting.\n- Verify Venue- and Association-organized Shoots remain separate and eventLocation is independent of organizer location.\n- Verify ISO date-only values, timezone stability, and inclusive end dates.\n- Verify both rulebook shapes, canonical sanctioning IDs, multiple sanctioners, and unresolved references.\n- Keep organizer, sanctioning, and ShootGroup relationships distinct.\n- Report aggregate counts only, plus build errors, warnings, blockers, and untested checks.\n\n## Dependencies\nRequires reliable DNS SRV resolution and the existing development database configuration. Related closed context: #11 and #56 (references only).\n\n## V2 preservation\nDataScraper owns normalization and validation. Gatsby remains presentation-focused. Any schema/query correction requires separate approval; schema/query changes are excluded from the facelift.\n\n## Accessibility\nConfirm sourced content remains available to assistive technology and usable without a map. Record any barrier.\n\n## Validation and blockers\nOne local production-mode Gatsby build explicitly targeting development; GraphQL compilation; aggregate generated-data checks. No production access or writes. Do not automatically retry a failed build. The integration remains unverified until these checks pass.\n",
+      "closedAt": null,
+      "comments": [
+        {
+          "id": "IC_kwDOSd4Egc8AAAABo7wbGw",
+          "author": {
+            "login": "kfn8dkodemonkey"
+          },
+          "authorAssociation": "MEMBER",
+          "body": "<!-- asfinder-pending-update: issue-58-v2-fixture-v1 -->\n\nProgress update — existing evidence and isolated-fixture proposal; no build, test rerun, database access, or canonical-data change.\n\nSaved development-target evidence: 386 Venues, 58 Shoots, 5 Associations, 8 ShootGroups; 54 Venue-organized and 4 Association-organized Shoots, with no both/neither organizer cases; 58/58 eventLocation and ISO date/endDate values; 18 of 54 comparable event locations match organizer location and 36 differ. All 58 Shoots have one resolved canonical sanctioning ID. The generated Associations contain 16 URL-string rulebook entries and no object-form entries. Previously reported 28 focused tests pass and cover date/timezone, object rulebooks, multiple sanctioners, unresolved references, and organizer/sanctioner separation.\n\nRemaining data-coverage gap: no object-form rulebook, multiple-sanctioner, or unresolved-reference examples occur in this generated dataset. Keep #58 open; helper tests do not prove these source-to-Gatsby cases.\n\nSmallest isolated fixture proposal (not implemented): add sanitized fixture JSON for two Associations (one URL-string rulebook and one object rulebook) and two Shoots (one with multiple canonical sanctioning IDs including an intentionally unresolved ID; one Association-organized), with a separate Venue organizer and ShootGroup relationship represented. Extract only the existing document-to-Gatsby-node mapping into a pure helper used by sourceNodes and the fixture test. Feed fixtures through Gatsby createNode stubs and assert the resulting GraphQL-facing node fields/relationships remain separate, preserve both rulebook shapes, resolve known sanctioners, and tolerate the unknown reference. If full @link resolver behavior is required, run one separately approved Gatsby integration build against a disposable fixture-only copy; do not use MongoDB or alter production data.\n",
+          "createdAt": "2026-11-20T14:25:04Z",
+          "includesCreatedEdit": false,
+          "isMinimized": false,
+          "minimizedReason": "",
+          "reactionGroups": [],
+          "url": "https://github.com/Kaffeianted-Kodemonkey/app.archeryshootfinder/issues/58#issuecomment-7041981211",
+          "viewerDidAuthor": true
+        },
+        {
+          "id": "IC_kwDOSd4Egc8AAAABo8mPRg",
+          "author": {
+            "login": "kfn8dkodemonkey"
+          },
+          "authorAssociation": "MEMBER",
+          "body": "<!-- asfinder-pending-update: issue-58-v2-fixture-result-v1 -->\n\nProgress update — V2 fixture GraphQL verification passed.\n\nThe retained development-target Gatsby build and aggregate checks are combined with a successful disposable fixture build through the existing field mapper, Gatsby schema, GraphQL links, and queries. The fixture output confirmed two organizer types, both supported rulebook shapes, three sanctioning IDs including one unresolved reference, one ShootGroup relationship, and one claimed-Venue Spotlight route. Gatsby represented the unresolved linked Association as `null` while retaining its canonical ID; the frontend helper handles that case as unresolved. The fixture test was corrected for Gatsby’s `null` link behavior, and the focused mapper/rulebook/sanctioning tests passed.\n\nThe missing representative shapes in the development database are covered by the sanitized fixture; no canonical data or schema changes were made. The pasted output contained the final success lines only, and no build log was saved, so fixture warnings are unknown. No production database access occurred.\n\nThe saved acceptance criteria appear satisfied. Keep #58 open until the current issue checklist is compared and this evidence is recorded there; do not change Project status before then.\n",
+          "createdAt": "2026-11-20T15:04:13Z",
+          "includesCreatedEdit": false,
+          "isMinimized": false,
+          "minimizedReason": "",
+          "reactionGroups": [],
+          "url": "https://github.com/Kaffeianted-Kodemonkey/app.archeryshootfinder/issues/58#issuecomment-7042862918",
+          "viewerDidAuthor": true
+        }
+      ],
+      "labels": [],
+      "milestone": {
+        "number": 2,
+        "title": "Public MVP — December 1, 2026",
+        "description": "Public MVP delivery milestone for the approved ASFinder facelift and V2/accessibility release gates.",
+        "dueOn": "2026-12-01T00:00:00Z"
+      },
+      "number": 58,
+      "state": "OPEN",
+      "title": "Verify V2 integration build against ASFinder-Dev",
+      "url": "https://github.com/Kaffeianted-Kodemonkey/app.archeryshootfinder/issues/58"
+    },
+    "51": {
+      "body": "**Priority: P0**\nConfirm venue discovery and detail pages work with representative current MongoDB records.\n\n**Acceptance criteria**\n- [ ] Visitors can browse venues and open venue spotlight pages.\n- [ ] Venue contact and base-location details are presented as organization information.\n- [ ] Shoot physical locations remain distinct from Venue locations.\n- [ ] A venue type badge appears only when its type is known.\n- [ ] Missing or invalid venue data does not crash the page or create misleading claims.",
+      "closedAt": null,
+      "comments": [
+        {
+          "id": "IC_kwDOSd4Egc8AAAABo7wd9g",
+          "author": {
+            "login": "kfn8dkodemonkey"
+          },
+          "authorAssociation": "MEMBER",
+          "body": "<!-- asfinder-pending-update: issue-51-spotlight-v1 -->\n\nTargeted #51 route/query trace — evidence gap, not a confirmed page-generation defect.\n\ngatsby-node.js createPages queries Venues and creates deferred /venues/{venueId} Spotlight pages only when isClaimed is true (including supported legacy truthy forms). It passes id and venueId as page context. The saved development build artifact had 386 Venues, zero claimed, and no Spotlight page artifacts, so no Spotlight route instance/query was available to verify. src/templates/spotlight.js is the component passed to createPage and exports a page query; the build warning that this query will not run is consistent with no generated page instance, but there is no evidence it broke an actual route.\n\nNo code fix proposed. Next verification needs an authorized claimed-Venue source example or isolated fixture to prove route creation, query execution, and rendering. Do not change claimed-only route behavior without approval.\n",
+          "createdAt": "2026-11-20T14:25:06Z",
+          "includesCreatedEdit": false,
+          "isMinimized": false,
+          "minimizedReason": "",
+          "reactionGroups": [],
+          "url": "https://github.com/Kaffeianted-Kodemonkey/app.archeryshootfinder/issues/51#issuecomment-7041981942",
+          "viewerDidAuthor": true
+        },
+        {
+          "id": "IC_kwDOSd4Egc8AAAABo8mRxQ",
+          "author": {
+            "login": "kfn8dkodemonkey"
+          },
+          "authorAssociation": "MEMBER",
+          "body": "<!-- asfinder-pending-update: issue-51-spotlight-fixture-result-v1 -->\n\nProgress update — claimed-Venue Spotlight fixture check passed.\n\nThe disposable fixture generated `/venues/fixture-claimed-range/` HTML and page-data, and the Spotlight query returned the synthetic claimed Venue through the existing Gatsby schema and source-node mapping.\n\nThe fixture copy changed only the page’s `defer: true` setting to static generation so its query would execute during the build. This verifies route creation, query execution, and rendering, but does not verify production deferred/DSG runtime behavior. The saved issue scope asks whether the query warning affects page generation and does not explicitly require a DSG runtime check. The current live issue body could not be retrieved, so confirm it has not added that criterion before closure. If deferred runtime is required, use the same disposable fixture with `defer: true`, then serve locally and request the Spotlight route; no deployment or database access is needed.\n\nThe user-pasted output showed the final success lines; no build log was saved, so warnings are unknown. No production data was accessed or changed. Keep #51 open until its current live criteria are confirmed.\n",
+          "createdAt": "2026-11-20T15:04:15Z",
+          "includesCreatedEdit": false,
+          "isMinimized": false,
+          "minimizedReason": "",
+          "reactionGroups": [],
+          "url": "https://github.com/Kaffeianted-Kodemonkey/app.archeryshootfinder/issues/51#issuecomment-7042863557",
+          "viewerDidAuthor": true
+        }
+      ],
+      "labels": [
+        {
+          "id": "LA_kwDOSd4Egc8AAAACjQu0HQ",
+          "name": "bug",
+          "description": "Something isn't working",
+          "color": "d73a4a"
+        }
+      ],
+      "milestone": null,
+      "number": 51,
+      "state": "OPEN",
+      "title": "Issue 6: Verify venue directory and spotlight pages",
+      "url": "https://github.com/Kaffeianted-Kodemonkey/app.archeryshootfinder/issues/51"
+    }
+  }
+}

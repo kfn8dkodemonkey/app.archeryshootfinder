@@ -1,11 +1,12 @@
 import * as React from "react"
 import Layout from "../components/layout/Layout"
+import PageHeading from "../components/layout/PageHeading"
 import Seo from "../components/seo"
 
 const ShooterFeedbackPage = () => (
   <Layout>
     <Seo title="Help Shape Shooter Accounts - Archery Shoot Finder" />
-    <main className="container pt-5 pb-5 my-5">
+    <div className="container feedback-page">
       <div className="row justify-content-center">
         <div className="col-lg-8">
           <div className="text-center mb-4">
@@ -13,11 +14,12 @@ const ShooterFeedbackPage = () => (
               <i className="bi bi-tools me-1" aria-hidden="true" />
               In development
             </span>
-            <h1 className="fs-2 mb-3">Help us shape shooter accounts</h1>
-            <p className="lead">
-              We’re exploring accounts for archers and would like to hear what
-              would make them useful to you.
-            </p>
+            <PageHeading
+              eyebrow="SHOOTER ACCOUNTS"
+              title="Help us shape shooter accounts"
+              description="We’re exploring accounts for archers and would like to hear what would make them useful to you."
+              className="feedback-page__heading"
+            />
           </div>
 
           <div className="card shadow-sm">
@@ -113,7 +115,7 @@ const ShooterFeedbackPage = () => (
           </p>
         </div>
       </div>
-    </main>
+    </div>
   </Layout>
 )
 

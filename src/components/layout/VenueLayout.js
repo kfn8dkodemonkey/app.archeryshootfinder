@@ -1,17 +1,44 @@
 import * as React from "react"
-import { useState, useEffect, useMemo } from "react"
+import { useState, useEffect, useMemo, useCallback } from "react"
 import PropTypes from "prop-types"
 import Layout from "./Layout"
-import VenueDirectory from "../list/VenueDirectory"
+import VenueDirectory, { VenueDirectoryHeading } from "../list/VenueDirectory"
+import { getRequestedDirectoryId } from "../../utils/directoryNavigation.mjs"
 
 const VenueLayout = ({ venues = [], shoots = [], location, children }) => {
   const [view, setView] = useState("map")
   const [userLocation, setUserLocation] = useState(null)
+  const [locationStatus, setLocationStatus] = useState("idle")
   const [displayedVenues, setDisplayedVenues] = useState(venues)
+  const requestedVenueId = getRequestedDirectoryId(location, "venueId", "venue-")
+
+  const requestLocation = useCallback(() => {
+    if (userLocation || locationStatus === "requesting") return
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setLocationStatus("unavailable")
+      return
+    }
+
+    setLocationStatus("requesting")
+    navigator.geolocation.getCurrentPosition(
+      position => {
+        setUserLocation({
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        })
+        setLocationStatus("available")
+      },
+      error => setLocationStatus(error.code === 1 ? "denied" : "unavailable")
+    )
+  }, [userLocation, locationStatus])
 
   useEffect(() => {
-    if (location.hash) setView("map")
-  }, [location.hash])
+    if (requestedVenueId) {
+      setView("list")
+    } else if (location.hash) {
+      setView("map")
+    }
+  }, [location.hash, requestedVenueId])
 
   useEffect(() => {
     const showOfflineDirectory = () => {
@@ -28,37 +55,27 @@ const VenueLayout = ({ venues = [], shoots = [], location, children }) => {
     if (view !== "map" || !location.hash) return
     const scrollTimeout = window.setTimeout(() => {
       const target = document.getElementById(location.hash.slice(1))
-      const scrollContainer = target?.closest(".flex-grow-1.overflow-auto")
-      if (!target || !scrollContainer) return
-
-      const containerTop = scrollContainer.getBoundingClientRect().top
-      const targetTop = target.getBoundingClientRect().top
-      scrollContainer.scrollTop += targetTop - containerTop
+      if (!target) return
+      const prefersReducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+      target.scrollIntoView({
+        behavior: prefersReducedMotion ? "auto" : "smooth",
+        block: "start",
+      })
     }, 300)
 
     return () => window.clearTimeout(scrollTimeout)
   }, [view, location.hash])
 
-  useEffect(() => {
-    if (!navigator.geolocation) return
-
-    navigator.geolocation.getCurrentPosition(
-      position => setUserLocation({
-        lat: position.coords.latitude,
-        lng: position.coords.longitude,
-      }),
-      error => console.warn("Geolocation skipped/failed:", error)
-    )
-  }, [venues])
-
   const listProps = useMemo(() => ({
     venues,
     allVenues: venues,
     userLocation,
+    locationStatus,
+    onRequestLocation: requestLocation,
     shoots,
     location,
     onFilterChange: setDisplayedVenues,
-  }), [venues, shoots, userLocation, location])
+  }), [venues, shoots, userLocation, locationStatus, requestLocation, location])
 
   const mapProps = useMemo(() => ({
     shoots: [],
@@ -69,11 +86,13 @@ const VenueLayout = ({ venues = [], shoots = [], location, children }) => {
 
   return (
     <Layout
+      pageClassName="venue-directory-layout"
       view={view}
       setView={setView}
-      mapProps={view === "map" ? mapProps : null}
+      mapProps={mapProps}
       listProps={listProps}
-      listViewContent={<VenueDirectory {...listProps} />}
+      mapViewHeader={<VenueDirectoryHeading />}
+      listViewContent={<VenueDirectory {...listProps} showIntro={view !== "map"} />}
     >
       {children}
     </Layout>

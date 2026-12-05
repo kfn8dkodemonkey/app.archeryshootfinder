@@ -1,0 +1,248 @@
+{
+  "repository": "Kaffeianted-Kodemonkey/app.archeryshootfinder",
+  "retrievedAtUtc": "2026-11-20T15:59:45.100083+00:00",
+  "issues": {
+    "50": {
+      "kind": "issue",
+      "number": 50,
+      "title": "Issue 7: Review public discovery pages on desktop and mobile",
+      "state": "open",
+      "body": "**Priority: P1**\nReview the in-scope discovery experience at desktop and mobile sizes.\n\n**Acceptance criteria**\n- [ ] Home, Events, Destination, Venues, venue spotlight, and empty-result states are usable on desktop and mobile.\n- [ ] Search, filters, map/list controls, and navigation remain usable at mobile sizes.\n- [ ] Project owner records any accepted limitations and verifies that no launch-blocking issue remains.",
+      "url": "https://github.com/Kaffeianted-Kodemonkey/app.archeryshootfinder/issues/50",
+      "closedAt": null,
+      "labels": [
+        {
+          "id": 10956289053,
+          "node_id": "LA_kwDOSd4Egc8AAAACjQu0HQ",
+          "url": "https://api.github.com/repos/Kaffeianted-Kodemonkey/app.archeryshootfinder/labels/bug",
+          "name": "bug",
+          "color": "d73a4a",
+          "default": true,
+          "description": "Something isn't working",
+          "archived_at": null,
+          "archived_by": null
+        }
+      ],
+      "milestone": null,
+      "comments": []
+    },
+    "52": {
+      "kind": "issue",
+      "number": 52,
+      "title": "Issue 5: Keep event filters, list, and map results synchronized",
+      "state": "open",
+      "body": "**Priority: P0**\nValidate search, filters, and map pins against the same visible shoot results.\n\n**Acceptance criteria**\n- [ ] Search and existing filters work in Events and Destination modes.\n- [ ] Map pins and list results reflect the same filtered shoots.\n- [ ] Selecting a result connects the map and list presentation as expected.\n- [ ] Empty results are clearly presented.\n- [ ] Missing or invalid coordinates do not crash the map or create incorrect pins.",
+      "url": "https://github.com/Kaffeianted-Kodemonkey/app.archeryshootfinder/issues/52",
+      "closedAt": null,
+      "labels": [
+        {
+          "id": 10956289053,
+          "node_id": "LA_kwDOSd4Egc8AAAACjQu0HQ",
+          "url": "https://api.github.com/repos/Kaffeianted-Kodemonkey/app.archeryshootfinder/labels/bug",
+          "name": "bug",
+          "color": "d73a4a",
+          "default": true,
+          "description": "Something isn't working",
+          "archived_at": null,
+          "archived_by": null
+        }
+      ],
+      "milestone": null,
+      "comments": []
+    },
+    "53": {
+      "kind": "issue",
+      "number": 53,
+      "title": "Issue 4: Apply documented League/Series and destination grouping",
+      "state": "open",
+      "body": "**Priority: P0**\nEnsure listing headings and group contents follow the documented product rules using available source fields.\n\n**Acceptance criteria**\n- [ ] League/Series members use the League/Series title as the heading in either mode.\n- [ ] Standalone shoots use the event title as the heading.\n- [ ] Destination groups not already grouped as League/Series use the destination/program title.\n- [ ] Destination group contents show individual stop/event titles and locations.\n- [ ] Physical location names are not substituted for the organizing group title.\n- [ ] No new grouping or data-model behavior is added beyond what accurate public listings require.",
+      "url": "https://github.com/Kaffeianted-Kodemonkey/app.archeryshootfinder/issues/53",
+      "closedAt": null,
+      "labels": [
+        {
+          "id": 10956289053,
+          "node_id": "LA_kwDOSd4Egc8AAAACjQu0HQ",
+          "url": "https://api.github.com/repos/Kaffeianted-Kodemonkey/app.archeryshootfinder/labels/bug",
+          "name": "bug",
+          "color": "d73a4a",
+          "default": true,
+          "description": "Something isn't working",
+          "archived_at": null,
+          "archived_by": null
+        }
+      ],
+      "milestone": null,
+      "comments": []
+    },
+    "54": {
+      "kind": "issue",
+      "number": 54,
+      "title": "Issue 3: Show accurate event titles, organizers, and locations",
+      "state": "open",
+      "body": "**Priority: P0**\nEnsure event listings and details distinguish the shoot occurrence, organizing venue, and physical event location.\n\n**Acceptance criteria**\n- [ ] Shoot title and date range are displayed accurately.\n- [ ] Organizer is identified using the linked Venue.\n- [ ] Shoot location is used when present; Venue location is the fallback when it is absent.\n- [ ] Venue base address is not presented as the event location unless the Shoot has no location and the fallback is clearly appropriate.\n- [ ] Missing location or organizer data does not crash the page or create a misleading claim.",
+      "url": "https://github.com/Kaffeianted-Kodemonkey/app.archeryshootfinder/issues/54",
+      "closedAt": null,
+      "labels": [
+        {
+          "id": 10956289053,
+          "node_id": "LA_kwDOSd4Egc8AAAACjQu0HQ",
+          "url": "https://api.github.com/repos/Kaffeianted-Kodemonkey/app.archeryshootfinder/labels/bug",
+          "name": "bug",
+          "color": "d73a4a",
+          "default": true,
+          "description": "Something isn't working",
+          "archived_at": null,
+          "archived_by": null
+        }
+      ],
+      "milestone": null,
+      "comments": []
+    },
+    "55": {
+      "kind": "issue",
+      "number": 55,
+      "title": "Issue 2: Enforce event modes and expiration rules",
+      "state": "open",
+      "body": "**Priority: P0**\nConfirm each shoot is routed by its own destination value and expired shoots are excluded.\n\n**Acceptance criteria**\n- [ ] Events mode includes shoots with isDestination false or missing.\n- [ ] Destination mode includes only shoots with isDestination true.\n- [ ] Expiration uses endDate when present, otherwise date.\n- [ ] A group remains visible while it has at least one non-expired shoot.\n- [ ] Invalid or missing dates do not crash the page or show misleading results.",
+      "url": "https://github.com/Kaffeianted-Kodemonkey/app.archeryshootfinder/issues/55",
+      "closedAt": null,
+      "labels": [
+        {
+          "id": 10956289053,
+          "node_id": "LA_kwDOSd4Egc8AAAACjQu0HQ",
+          "url": "https://api.github.com/repos/Kaffeianted-Kodemonkey/app.archeryshootfinder/labels/bug",
+          "name": "bug",
+          "color": "d73a4a",
+          "default": true,
+          "description": "Something isn't working",
+          "archived_at": null,
+          "archived_by": null
+        }
+      ],
+      "milestone": null,
+      "comments": []
+    },
+    "57": {
+      "kind": "issue",
+      "number": 57,
+      "title": "Audit-Cleanup: ASFinder duplication and consistency",
+      "state": "open",
+      "body": "## Goal\n\nConsolidate duplicated and conflicting ASFinder implementations on `NewLayout` while preserving current routes, behavior, data contracts, and WCAG 2.2 AA accessibility. Do not implement schema or pipeline changes without review and approval.\n\n## Audit findings\n\n### High priority\n- Bootstrap CSS is imported in both `gatsby-browser.js` and `src/styles/global.css`; Bootstrap JS is loaded from the package and separately injected from a CDN at a different version in `gatsby-ssr.js`. Keep one version/source and verify navbar/filter collapse, dialogs, keyboard interactions, and style order.\n- Fixed footer layout is declared in `src/styles/global.css` in several places and also inline in `Footer.js`. Later global rules override earlier responsive sizing and z-index. Consolidate ownership and validate safe-area padding, focus visibility, overlay stacking, and bottom clearance at mobile and zoomed layouts.\n- Event location selection is derived in `gatsby-node.js`, independently resolved in `src/utils/shootFilters.js`, and repeated in `src/components/map/map.js`. Use one frontend fallback path for now; review canonical prepared location fields with representative scraper output before moving this upstream. Validate missing/partial/full event locations and map/list/filter agreement.\n- Event and destination lists duplicate filtering callbacks, grouping, and open-group state in `ShootList.js` and `DestList.js`, with meaningful differences in destination classification and ordering. Agree grouping behavior first; then consider a shared helper with explicit mode-specific inputs. Validate search, filters, group headings, ordering, and map synchronization in both modes.\n\n### Accessibility and consistency\n- Empty/no-results messages repeat similar markup across `ShootList.js`, `DestList.js`, `VenueDirectory.js`, and `VenueList.js`, but announcement semantics differ. Consider a small status component with explicit empty, no-results, and error variants. Test dynamic updates with a screen reader; do not conflate alert urgency with polite status.\n- Event filters have accessible names; the venue city/state/type selects do not have explicit labels. Consider a shared field primitive that supplies a visible label while retaining each filter’s own state and behavior.\n- Feedback forms repeat field presentation in `shooter-feedback.js` and `venue-feedback.js`; share only small field primitives, preserving their distinct fields, IDs, Formspree endpoints, and submit behavior.\n- Map date formatting duplicates the shared formatter in `shootUiHelpers.js`; reuse the formatter if output and timezone behavior remain equivalent.\n\n## Scraper/data-pipeline responsibilities\n\nReview repeated normalization and derivation—venue type, `isClaimed`, `isDestination`, grouping IDs, and canonical event location—in the scraper/data pipeline after representative scraper output is available. Gatsby should load/expose the approved contract; the frontend should present it and retain lightweight defensive handling. Do not change schemas, queries, or contracts in this cleanup without approval.\n\n## Proposed first batch\n\n1. Deduplicate Bootstrap CSS/JS loading and verify the retained version.\n2. Consolidate footer CSS ownership without changing destinations, fixed behavior, or touch targets.\n3. Reuse the shared date formatter in the map InfoWindow.\n4. In a separate accessibility-focused change, label venue filters and standardize empty-state announcements.\n\n## Acceptance and validation\n\nPreserve navigation, routes, forms, filters, sorting, map behavior, populated listings, and user flows. For each UI change, run automated checks where available and manually review keyboard operation/focus, screen-reader announcements, contrast, 200% zoom, 320 CSS pixel reflow, text-spacing overrides, and bottom-navigation clearance. Report failures and untested areas; partial checks do not establish WCAG 2.2 AA conformance.\n",
+      "url": "https://github.com/Kaffeianted-Kodemonkey/app.archeryshootfinder/issues/57",
+      "closedAt": null,
+      "labels": [],
+      "milestone": null,
+      "comments": []
+    },
+    "59": {
+      "kind": "issue",
+      "number": 59,
+      "title": "Establish the Range Ready shared visual foundation",
+      "state": "open",
+      "body": "## Scope\nApply the approved Range Ready visual direction through existing styles and tokens: original ASFinder logo, warm cream backgrounds, chocolate navigation/text, forest-green actions, olive/sage and restrained gold accents, readable typography, crisp borders, modest rounding, and subtle arrow details.\n\n## Exclusions\nNo new features, sample/mock content, route changes, page-structure redesign, schema/query changes, data-contract changes, or unrelated refactoring.\n\n## Acceptance criteria\n- Use the original logo without distortion or a checkerboard background.\n- Preserve current content and functionality.\n- Meet applicable text and non-text contrast requirements; do not use color alone for states or categories.\n- Respect reduced-motion preferences.\n\n## Dependencies\nStep 3 after DRY review #57 and V2 verification issue #58. #57 is reference-only and must not be edited.\n\n## V2 preservation\nPreserve organizer, canonical event location, sanctioning, ShootGroup, date, rulebook, and development/production target behavior. No schema/query changes in facelift work.\n\n## Accessibility and validation\nCheck focus visibility, 200% text resize, 320px reflow, text-spacing overrides, contrast, and applicable screen-reader output. Report checks, failures, blockers, and untested areas. N/A items must include a reason.\n",
+      "url": "https://github.com/Kaffeianted-Kodemonkey/app.archeryshootfinder/issues/59",
+      "closedAt": null,
+      "labels": [],
+      "milestone": {
+        "url": "https://api.github.com/repos/Kaffeianted-Kodemonkey/app.archeryshootfinder/milestones/2",
+        "html_url": "https://github.com/Kaffeianted-Kodemonkey/app.archeryshootfinder/milestone/2",
+        "labels_url": "https://api.github.com/repos/Kaffeianted-Kodemonkey/app.archeryshootfinder/milestones/2/labels",
+        "id": 19554035,
+        "node_id": "MI_kwDOSd4Egc4BKl7z",
+        "number": 2,
+        "title": "Public MVP — December 1, 2026",
+        "description": "Public MVP delivery milestone for the approved ASFinder facelift and V2/accessibility release gates.",
+        "creator": {
+          "login": "kfn8dkodemonkey",
+          "id": 2281058,
+          "node_id": "MDQ6VXNlcjIyODEwNTg=",
+          "avatar_url": "https://avatars.githubusercontent.com/u/2281058?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/kfn8dkodemonkey",
+          "html_url": "https://github.com/kfn8dkodemonkey",
+          "followers_url": "https://api.github.com/users/kfn8dkodemonkey/followers",
+          "following_url": "https://api.github.com/users/kfn8dkodemonkey/following{/other_user}",
+          "gists_url": "https://api.github.com/users/kfn8dkodemonkey/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/kfn8dkodemonkey/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/kfn8dkodemonkey/subscriptions",
+          "organizations_url": "https://api.github.com/users/kfn8dkodemonkey/orgs",
+          "repos_url": "https://api.github.com/users/kfn8dkodemonkey/repos",
+          "events_url": "https://api.github.com/users/kfn8dkodemonkey/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/kfn8dkodemonkey/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "open_issues": 5,
+        "closed_issues": 3,
+        "state": "open",
+        "created_at": "2026-11-15T09:52:53Z",
+        "updated_at": "2026-11-20T15:27:31Z",
+        "due_on": "2026-12-01T00:00:00Z",
+        "closed_at": null
+      },
+      "comments": []
+    },
+    "60": {
+      "kind": "issue",
+      "number": 60,
+      "title": "Facelift navigation and fixed-bottom clearance",
+      "state": "open",
+      "body": "## Scope\nStyle the existing top navigation and fixed bottom navigation in the Range Ready direction while retaining all current destinations and actions.\n\n## Exclusions\nNo route, destination, control, or interaction changes; no new navigation features; no schema/query changes.\n\n## Acceptance criteria\n- Preserve all current navigation destinations and behavior.\n- Keep the original ASFinder logo undistorted.\n- Keep focused controls visible and not entirely obscured by fixed/sticky navigation.\n- Meet applicable target-size and contrast requirements.\n\n## Dependencies\nStep 4 after shared visual foundation issue #59. #4 and #50 are references only; do not edit or add existing issues to a Project.\n\n## V2 preservation\nDo not alter organizer, location, sanctioning, ShootGroup, date, rulebook, or database-target behavior.\n\n## Accessibility and validation\nTest keyboard order/operation, visible focus, screen-reader names, contrast, target sizes, 200% zoom, 320px reflow, and text-spacing on desktop and mobile. Report failures and untested areas; N/A items need a reason.\n",
+      "url": "https://github.com/Kaffeianted-Kodemonkey/app.archeryshootfinder/issues/60",
+      "closedAt": null,
+      "labels": [],
+      "milestone": {
+        "url": "https://api.github.com/repos/Kaffeianted-Kodemonkey/app.archeryshootfinder/milestones/2",
+        "html_url": "https://github.com/Kaffeianted-Kodemonkey/app.archeryshootfinder/milestone/2",
+        "labels_url": "https://api.github.com/repos/Kaffeianted-Kodemonkey/app.archeryshootfinder/milestones/2/labels",
+        "id": 19554035,
+        "node_id": "MI_kwDOSd4Egc4BKl7z",
+        "number": 2,
+        "title": "Public MVP — December 1, 2026",
+        "description": "Public MVP delivery milestone for the approved ASFinder facelift and V2/accessibility release gates.",
+        "creator": {
+          "login": "kfn8dkodemonkey",
+          "id": 2281058,
+          "node_id": "MDQ6VXNlcjIyODEwNTg=",
+          "avatar_url": "https://avatars.githubusercontent.com/u/2281058?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/kfn8dkodemonkey",
+          "html_url": "https://github.com/kfn8dkodemonkey",
+          "followers_url": "https://api.github.com/users/kfn8dkodemonkey/followers",
+          "following_url": "https://api.github.com/users/kfn8dkodemonkey/following{/other_user}",
+          "gists_url": "https://api.github.com/users/kfn8dkodemonkey/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/kfn8dkodemonkey/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/kfn8dkodemonkey/subscriptions",
+          "organizations_url": "https://api.github.com/users/kfn8dkodemonkey/orgs",
+          "repos_url": "https://api.github.com/users/kfn8dkodemonkey/repos",
+          "events_url": "https://api.github.com/users/kfn8dkodemonkey/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/kfn8dkodemonkey/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "open_issues": 5,
+        "closed_issues": 3,
+        "state": "open",
+        "created_at": "2026-11-15T09:52:53Z",
+        "updated_at": "2026-11-20T15:27:31Z",
+        "due_on": "2026-12-01T00:00:00Z",
+        "closed_at": null
+      },
+      "comments": []
+    },
+    "66": {
+      "kind": "issue",
+      "number": 66,
+      "title": "Standardize status badges across Venue, Association, and Shoot cards",
+      "state": "open",
+      "body": "## Scope\nStandardize status badge size, typography, styling, and placement across public Venue, Association, and Shoot cards.\n\n- Show Venue claim state from the existing `isClaimed` value.\n- Show Shoot verification state from the existing `isVerified` value.\n- Keep Association claim status labeled N/A until an approved backend contract provides a status.\n- Do not infer or change status values, add management actions, or alter routes and data behavior.\n\n## Acceptance criteria\n- Status badges share consistent dimensions, font, icon treatment, and placement in card summaries.\n- Labels remain explicit and do not rely on color alone.\n- Existing status meanings and V2 relationships remain unchanged.\n- Test keyboard operation, visible focus, screen-reader names, contrast, target size, 320px reflow, 200% zoom, text-spacing overrides, and fixed-navigation clearance.\n- Run focused static and local UI checks; report untested areas without claiming WCAG conformance from partial testing.\n\n## Dependencies\nConfirm the Association status contract with ASF-DataScraper before replacing N/A.\n\n## Out of scope\nSchema/query changes, account/claim workflows, data migrations, scraper behavior, and production deployment.",
+      "url": "https://github.com/Kaffeianted-Kodemonkey/app.archeryshootfinder/issues/66",
+      "closedAt": null,
+      "labels": [],
+      "milestone": null,
+      "comments": []
+    }
+  }
+}

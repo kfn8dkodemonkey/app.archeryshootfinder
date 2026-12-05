@@ -1,21 +1,21 @@
 import * as React from "react"
-import { useState, useEffect, useMemo } from "react"
+import { useState, useEffect, useMemo, useCallback } from "react"
 import Layout from "./Layout"
-import EventListing from "../list/EventTabs"
-import { getEffectiveShootLocation } from "../../utils/shootFilters"
-
-function isFromTodayOnward(shoot, todayStart) {
-  const end = shoot.endDate ? new Date(shoot.endDate) : new Date(shoot.date)
-  if (Number.isNaN(end.getTime())) return false
-  end.setHours(23, 59, 59, 999)
-  return end >= todayStart
-}
+import EventListing, { EventsPageHeading } from "../list/EventTabs"
+import { resolveShootLocation } from "../../utils/shootLocation.mjs"
+import { getLocalTodayKey } from "../../utils/shootDates.mjs"
+import {
+  filterCurrentShoots,
+  filterShootsByMode,
+  filterShootsBySearch,
+} from "../../utils/eventDirectoryFilters.mjs"
 
 const EventLayout = ({ masterRawShoots = [], location, children }) => {
   const [view, setView] = useState("map")
   const [eventListResults, setEventListResults] = useState(null)
   const [destinationListResults, setDestinationListResults] = useState(null)
   const [userLocation, setUserLocation] = useState(null)
+  const [locationStatus, setLocationStatus] = useState("idle")
   const [mode, setMode] = useState("events")
   const [selectedShoot, setSelectedShoot] = useState(null)
 
@@ -35,11 +35,12 @@ const EventLayout = ({ masterRawShoots = [], location, children }) => {
     return new URLSearchParams(location.search).get("venueId") || ""
   }, [location])
 
-  const todayStart = useMemo(() => {
-    const d = new Date()
-    d.setHours(0, 0, 0, 0)
-    return d
-  }, [])
+  const todayKey = useMemo(() => getLocalTodayKey(), [])
+
+  const allEligibleShoots = useMemo(
+    () => filterCurrentShoots(masterRawShoots, todayKey),
+    [masterRawShoots, todayKey]
+  )
 
   const shootsWithVenues = useMemo(
     () => masterRawShoots
@@ -48,64 +49,76 @@ const EventLayout = ({ masterRawShoots = [], location, children }) => {
         const shootVenueId = shoot.venue?.venueId || shoot.venueId
         return String(shootVenueId) === String(URLVenueId)
       })
-      .map(shoot => ({
-        ...shoot,
-        effectiveLocation: getEffectiveShootLocation(shoot),
-      })),
+      .map(shoot => {
+        const resolved = resolveShootLocation(shoot)
+        return {
+          ...shoot,
+          effectiveLocation: resolved.location,
+          locationProvenance: resolved.provenance,
+        }
+      }),
     [masterRawShoots, URLVenueId]
   )
 
   const eligibleShoots = useMemo(
-    () => shootsWithVenues.filter(shoot => isFromTodayOnward(shoot, todayStart)),
-    [shootsWithVenues, todayStart]
+    () => filterCurrentShoots(shootsWithVenues, todayKey),
+    [shootsWithVenues, todayKey]
   )
 
   const computedEventsShoots = useMemo(
-    () => eligibleShoots.filter(shoot => shoot.isDestination !== true && shoot.isDestination !== "true"),
+    () => filterShootsByMode(eligibleShoots, "events"),
     [eligibleShoots]
   )
 
   const computedDestinationShoots = useMemo(
-    () => eligibleShoots.filter(shoot => shoot.isDestination === true || shoot.isDestination === "true"),
+    () => filterShootsByMode(eligibleShoots, "destination"),
     [eligibleShoots]
   )
 
-  useEffect(() => {
-    if (typeof window === "undefined" || !navigator.geolocation) return
-    navigator.geolocation.getCurrentPosition(
-      position => setUserLocation({
-        lat: position.coords.latitude,
-        lng: position.coords.longitude,
-      }),
-      error => console.warn("Geolocation unavailable:", error)
-    )
-  }, [])
+  const requestLocation = useCallback(() => {
+    if (userLocation || locationStatus === "requesting") return
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setLocationStatus("unavailable")
+      return
+    }
 
-  const filterBySearch = shoots => {
-    if (!URLSearchQuery) return shoots
-    const q = URLSearchQuery.replace(/,/g, "").replace(/\s+/g, " ").toLowerCase()
-    return shoots.filter(shoot => [
-      shoot.group?.groupName,
-      shoot.seriesName,
-      shoot.sname,
-      shoot.venue?.vname,
-      shoot.effectiveLocation?.address,
-      shoot.effectiveLocation?.city,
-      shoot.effectiveLocation?.state,
-      shoot.effectiveLocation?.zip,
-    ].join(" ").toLowerCase().includes(q))
-  }
+    setLocationStatus("requesting")
+    navigator.geolocation.getCurrentPosition(
+      position => {
+        setUserLocation({ lat: position.coords.latitude, lng: position.coords.longitude })
+        setLocationStatus("available")
+      },
+      error => setLocationStatus(error.code === 1 ? "denied" : "unavailable")
+    )
+  }, [userLocation, locationStatus])
+
+  useEffect(() => {
+    if (view !== "map" || !selectedShoot || typeof document === "undefined") return
+    const mapTarget = document.getElementById("directory-map")
+    if (!mapTarget) return
+
+    const prefersReducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    mapTarget.scrollIntoView({
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+      block: "start",
+    })
+    mapTarget.focus({ preventScroll: true })
+  }, [view, selectedShoot])
 
   const displayEventsShoots = useMemo(
-    () => filterBySearch(computedEventsShoots),
+    () => filterShootsBySearch(computedEventsShoots, URLSearchQuery),
     [computedEventsShoots, URLSearchQuery]
   )
   const displayDestinationShoots = useMemo(
-    () => filterBySearch(computedDestinationShoots),
+    () => filterShootsBySearch(computedDestinationShoots, URLSearchQuery),
     [computedDestinationShoots, URLSearchQuery]
   )
 
   const visibleShoots = mode === "destination" ? displayDestinationShoots : displayEventsShoots
+  const canonicalShoots = useMemo(
+    () => filterShootsByMode(allEligibleShoots, mode),
+    [allEligibleShoots, mode]
+  )
   const activeMapShoots = mode === "destination"
     ? destinationListResults || visibleShoots
     : eventListResults || visibleShoots
@@ -121,10 +134,13 @@ const EventLayout = ({ masterRawShoots = [], location, children }) => {
   const listProps = {
     mode,
     shoots: visibleShoots,
+    canonicalShoots,
     allShoots: mode === "destination"
       ? URLSearchQuery ? displayDestinationShoots : computedDestinationShoots
       : URLSearchQuery ? displayEventsShoots : computedEventsShoots,
     userLocation,
+    locationStatus,
+    onRequestLocation: requestLocation,
     onVisibleShootsChange: mode === "destination"
       ? setDestinationListResults
       : setEventListResults,
@@ -140,7 +156,8 @@ const EventLayout = ({ masterRawShoots = [], location, children }) => {
       setView={setView}
       mapProps={mapProps}
       listProps={listProps}
-      listViewContent={<EventListing {...listProps} />}
+      mapViewHeader={<EventsPageHeading mode={mode} />}
+      listViewContent={<EventListing {...listProps} showIntro={view !== "map"} />}
     >
       {children}
     </Layout>

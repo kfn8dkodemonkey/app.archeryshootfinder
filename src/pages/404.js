@@ -6,7 +6,7 @@ import Seo from "../components/seo"
 
 const NotFoundPage = () => (
   <Layout>
-    <div className="container my-5 text-center">
+    <div className="container my-5 text-center not-found-page">
       {" "}
       {/* CLEANUP: Add Bootstrap container for consistency */}
       <div className="alert alert-warning" role="alert">

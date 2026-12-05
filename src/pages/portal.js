@@ -78,9 +78,9 @@ const Portal = () => {
   return (
     <Layout>
       <Seo title="Venue Management Portal" />
-      <div className="container-fluid my-5 pt-4">
+      <div className="container-fluid portal-page">
         <div className="row">
-          <main className="col-12 px-md-3">
+          <div className="col-12 px-md-3">
             {/* FIXED TOP ACTION BAR: Displays welcome and subscription label */}
             <div className="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-4 border-bottom">
               <div>
@@ -107,7 +107,7 @@ const Portal = () => {
                 <Profile path="/profile" user={user} />
               </Router>
             </div>
-          </main>
+          </div>
         </div>
       </div>
     </Layout>

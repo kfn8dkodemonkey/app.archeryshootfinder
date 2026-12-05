@@ -9,11 +9,16 @@ import {
 } from "@react-google-maps/api"
 import { Link } from "gatsby"
 import { getDistance } from "../../utils/distance"
-import { getEffectiveShootLocation } from "../../utils/shootFilters"
+import {
+  getLocationProvenanceLabel,
+  hasValidLocationCoordinates,
+  resolveShootLocation,
+} from "../../utils/shootLocation.mjs"
+import { formatShootDateRange } from "../../utils/shootDates.mjs"
 
 const mapContainerStyle = {
   width: "100%",
-  height: "40vh", // Reduced to match FTA sticky map height
+  height: "100%",
 }
 
 const defaultCenter = {
@@ -60,11 +65,11 @@ const MapComponent = ({
   useEffect(() => {
     if (selectedShoot && map) {
       // Find the location for this shoot
-      const loc = getEffectiveShootLocation(selectedShoot)
+      const { location: loc } = resolveShootLocation(selectedShoot)
       if (loc) {
         const lat = parseFloat(loc.lat)
         const lng = parseFloat(loc.lng)
-        if (!isNaN(lat) && !isNaN(lng)) {
+        if (hasValidLocationCoordinates(loc)) {
           map.panTo({ lat, lng })
           setSelectedItem(selectedShoot) // opens the InfoWindow
         }
@@ -72,7 +77,7 @@ const MapComponent = ({
     }
   }, [selectedShoot, map])
 
-  // EventLayout computes effectiveLocation; keep the resolver as a fallback.
+  // EventLayout resolves locations too; keep marker creation on the same resolver.
   const enrichedShoots = shoots // Direct pass-through
 
   const markers = useMemo(() => {
@@ -118,31 +123,17 @@ const MapComponent = ({
 
     // Existing shoot markers logic (for non-venue tabs)
     return enrichedShoots.map(shoot => {
-      const eventLocations = Array.isArray(shoot.eventLocations)
-        ? shoot.eventLocations.filter(location =>
-            location &&
-            Object.values(location).some(value => value != null && value !== "")
-          )
-        : []
-      const location = eventLocations[0] || shoot.venue?.location
+      const resolved = resolveShootLocation(shoot)
+      const location = resolved.location
       if (!location) return null
 
       const lat = parseFloat(location.lat)
       const lng = parseFloat(location.lng)
-      if (
-        isNaN(lat) ||
-        isNaN(lng) ||
-        lat < -90 ||
-        lat > 90 ||
-        lng < -180 ||
-        lng > 180
-      ) {
-        return null
-      }
+      if (!hasValidLocationCoordinates(location)) return null
       const position = { lat, lng }
       return {
         position,
-        shoot: { ...shoot, effectiveLocation: location },
+        shoot: { ...shoot, effectiveLocation: location, locationProvenance: resolved.provenance },
         key: shoot.shootId || shoot.id || `${shoot.sname}-${lat}-${lng}`,
       }
     })
@@ -161,28 +152,7 @@ const MapComponent = ({
     setSelectedItem(null)
   }
 
-  const formatDate = dateString => {
-    const date = new Date(`${dateString}T00:00:00`)
-    return date.toLocaleDateString("en-US", { month: "short", day: "numeric" })
-  }
-
-  const getDisplayFormat = shoot => {
-    const format = shoot.shootFormat?.[0] ?? "Event"
-    const indoor = shoot.isIndoor ? " Indoor" : " Outdoor"
-    return `${format}${indoor}`
-  }
-
-  const getShootTypeDisplay = shoot => shoot.shootType?.[0] ?? "General"
-
-  const getAmenityIcons = amenities => {
-    if (!amenities) return ""
-    const icons = []
-    if (amenities.petFriendly) icons.push("🐕")
-    if (amenities.food) icons.push("🍔")
-    if (amenities.wheelchairAccessible) icons.push("♿")
-    if (amenities.camping) icons.push("⛺")
-    return icons.join(" ")
-  }
+  const formatDate = dateString => formatShootDateRange(dateString)
 
   // Custom SVG icon for markers
   const geoIcon = useMemo(
@@ -202,12 +172,12 @@ const MapComponent = ({
   const safeInfoPosition = useMemo(() => {
     if (!selectedItem) return null
     const loc = selectedItem.date
-      ? getEffectiveShootLocation(selectedItem)
+      ? resolveShootLocation(selectedItem).location
       : selectedItem.location
     if (!loc) return null
     const lat = parseFloat(loc.lat)
     const lng = parseFloat(loc.lng)
-    if (isNaN(lat) || isNaN(lng)) return null
+    if (!hasValidLocationCoordinates(loc)) return null
     return { lat, lng }
   }, [selectedItem])
 
@@ -255,6 +225,10 @@ const MapComponent = ({
           disableDefaultUI: true,
           zoomControl: true,
           mapTypeControl: true,
+          mapTypeControlOptions: {
+            style: window.google.maps.MapTypeControlStyle.DROPDOWN_MENU,
+            position: window.google.maps.ControlPosition.TOP_RIGHT,
+          },
         }}
       >
         {markers.map(marker => (
@@ -277,9 +251,13 @@ const MapComponent = ({
         >
           {(() => {
             const isShoot = selectedItem.date // Simple check: shoots have 'date'
-            const selectedLocation = isShoot
-              ? getEffectiveShootLocation(selectedItem)
-              : selectedItem.location
+            const resolved = isShoot ? resolveShootLocation(selectedItem) : null
+            const selectedLocation = isShoot ? resolved.location : selectedItem.location
+            const locationAddress = [
+              selectedLocation?.address,
+              [selectedLocation?.city, selectedLocation?.state].filter(Boolean).join(", "),
+              selectedLocation?.zip,
+            ].filter(Boolean).join(", ")
             if (isShoot) {
               return (
                 <div className="p-2">
@@ -289,24 +267,17 @@ const MapComponent = ({
                   <p className="mb-2 small">
                     <strong>Date:</strong> {formatDate(selectedItem.date)}
                   </p>
-                  <p className="mb-2 small">
-                    <strong>Location:</strong>{" "}
-                    {selectedLocation?.address || "TBD"},{" "}
-                    {selectedLocation?.city},{" "}
-                    {selectedLocation?.state}{" "}
-                    {selectedLocation?.zip || ""}
-                  </p>
+                  {locationAddress && <p className="mb-2 small"><strong>Location:</strong> {locationAddress}</p>}
+                  {getLocationProvenanceLabel(resolved.provenance) && (
+                    <p className="mb-2 small">
+                      {getLocationProvenanceLabel(resolved.provenance)}
+                    </p>
+                  )}
                   {userLocation && selectedLocation && (
                     <p className="mb-2 small">
                       <strong>Distance:</strong>{" "}
                       {getDistance(userLocation, selectedLocation).toFixed(1)}{" "}
                       mi
-                    </p>
-                  )}
-                  {getAmenityIcons(selectedItem.amenities) && (
-                    <p className="mb-2 small text-muted">
-                      <strong>Amenities:</strong>{" "}
-                      {getAmenityIcons(selectedItem.amenities)}
                     </p>
                   )}
                   <div className="d-flex gap-2">
@@ -353,31 +324,24 @@ const MapComponent = ({
                           const schedule = [hours.open, hours.close]
                             .filter(Boolean)
                             .join("–")
-                          return `${days}: ${schedule || "TBD"}`
+                          return schedule ? `${days}: ${schedule}` : ""
                         })
+                        .filter(Boolean)
                         .join(" | ")}
                     </p>
                     )}
 
-                  {selectedItem.contact && (
+                  {selectedItem.contact?.phone && (
                     <p className="mb-2 small text-muted">
-                      <strong>Contact:</strong> Phone:{" "}
-                      {selectedItem.contact.phone || "TBD"}
+                      <strong>Contact:</strong> Phone: {selectedItem.contact.phone}
                     </p>
                   )}
-                  {selectedItem.contact && (
+                  {selectedItem.contact?.email && (
                     <p className="mb-2 small">
-                      <strong>Email:</strong>{" "}
-                      {selectedItem.contact.email || "TBD"}
+                      <strong>Email:</strong> {selectedItem.contact.email}
                     </p>
                   )}
-                  <p className="mb-2 small">
-                    <strong>Location:</strong>{" "}
-                    {selectedLocation?.address || "TBD"},{" "}
-                    {selectedLocation?.city},{" "}
-                    {selectedLocation?.state}{" "}
-                    {selectedLocation?.zip || ""}
-                  </p>
+                  {locationAddress && <p className="mb-2 small"><strong>Location:</strong> {locationAddress}</p>}
                   <div className="d-flex gap-2">
                     <a
                       href={`https://www.google.com/maps?q=${selectedLocation?.lat},${selectedLocation?.lng}`}

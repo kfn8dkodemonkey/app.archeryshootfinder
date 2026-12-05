@@ -2,6 +2,7 @@
 import * as React from "react"
 import { Link } from "gatsby"
 import Layout from "../components/layout/Layout"
+import PageHeading from "../components/layout/PageHeading"
 import Seo from "../components/seo"
 import { useEffect, useState } from "react"
 
@@ -163,20 +164,24 @@ const PricingPage = () => {
     <Layout>
       <Seo title="Pricing - Claim or Upgrade Your Venue" />
       {/* pt-5 pushes content below sticky navbars. pb-5 forces a bottom buffer area. */}
-      <main className="container pt-5 pb-5 my-5">
+      <div className="container pricing-page">
         <div className="text-center mb-5">
-          <h1 className="fs-2 mb-3 lead text-center">
-            {claimInfo && (
-              <div className="alert alert-info text-center mb-4">
-                <strong>You are claiming {claimInfo.name}</strong>
-                <br />
-                <small>
-                  Complete your subscription below to activate management
-                  access.
-                </small>
-              </div>
-            )}
-          </h1>
+          <PageHeading
+            eyebrow="VENUE MEMBERSHIP"
+            title="Plans and upgrades"
+            description="Review the available options for your venue listing."
+            className="pricing-page__heading"
+          />
+          {claimInfo && (
+            <div className="alert alert-info text-start mb-4" role="status">
+              <strong>You are claiming {claimInfo.name}</strong>
+              <br />
+              <small>
+                Complete your subscription below to activate management
+                access.
+              </small>
+            </div>
+          )}
 
           {/* <p className="lead mx-auto" style={{ maxWidth: "800px" }}>
             Basic scraped listings are free in the directory. Take control of
@@ -234,7 +239,7 @@ const PricingPage = () => {
                     </p>
                     {tier.verification && (
                       <div className="alert alert-warning small mb-3 p-2">
-                        <i className="bi bi-info-circle me-1"></i>
+                        <i className="bi bi-info-circle me-1" aria-hidden="true"></i>
                         {tier.verification}
                       </div>
                     )}
@@ -248,6 +253,7 @@ const PricingPage = () => {
                             className={`bi bi-check-circle text-${
                               tier.themeColor || "success"
                             } me-2 mt-1`}
+                            aria-hidden="true"
                           ></i>
                           <span>{feature}</span>
                         </li>
@@ -318,7 +324,7 @@ const PricingPage = () => {
             </div>
           ))}
         </div>
-      </main>
+      </div>
     </Layout>
   )
 }

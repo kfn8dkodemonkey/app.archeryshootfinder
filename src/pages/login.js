@@ -1,5 +1,6 @@
 import * as React from "react"
 import Layout from "../components/layout/Layout"
+import PageHeading from "../components/layout/PageHeading"
 import Seo from "../components/seo"
 
 /**
@@ -17,13 +18,19 @@ const LoginPage = ({ location }) => {
   return (
     <Layout>
       <Seo title="Portal Login" />
-      <main className="container pt-5 pb-5 my-5">
+      <div className="container login-page">
+        <PageHeading
+          eyebrow="ASFinder ACCOUNTS"
+          title="Account access"
+          description="Choose the account area you want to explore."
+          className="login-page__heading text-center mb-4"
+        />
         <div className="row justify-content-center g-4">
           {(currentView === "both" || currentView === "shooter") && (
             <div className="col-lg-5 col-md-6">
               <div className="card h-100 shadow-sm border">
                 <div className="card-header bg-primary text-white py-3 text-center">
-                  <h4 className="mb-0 fs-5 fw-bold">Shooter Portal</h4>
+                  <h2 className="mb-0 fs-5 fw-bold">Shooter Portal</h2>
                 </div>
                 <div className="card-body p-4 d-flex flex-column justify-content-between">
                   <p className="text-muted small text-center mb-4">
@@ -31,9 +38,9 @@ const LoginPage = ({ location }) => {
                     and customize your finder preferences.
                   </p>
                   <div className="border rounded p-4 bg-light text-center flex-grow-1 d-flex flex-column justify-content-center">
-                    <h5 className="fw-bold">
+                    <h3 className="fw-bold">
                       Shooter sign in
-                    </h5>
+                    </h3>
                     <p className="text-muted small mb-3">
                       Shooter accounts will be available soon.
                     </p>
@@ -53,14 +60,14 @@ const LoginPage = ({ location }) => {
             <div className="col-lg-5 col-md-6">
               <div className="card h-100 shadow-sm border">
                 <div className="card-header bg-dark text-white py-3 text-center">
-                  <h4 className="mb-0 fs-5 fw-bold">Venue - Admin Portal</h4>
+                  <h2 className="mb-0 fs-5 fw-bold">Venue - Admin Portal</h2>
                 </div>
                 <div className="card-body p-4 d-flex flex-column justify-content-between">
                   <p className="text-muted small text-center mb-4">
                     Manage your venue, shoots, and account details.
                   </p>
                   <div className="border rounded p-4 bg-light text-center flex-grow-1 d-flex flex-column justify-content-center">
-                    <h5 className="fw-bold">Venue accounts are coming</h5>
+                    <h3 className="fw-bold">Venue accounts are coming</h3>
                     <p className="text-muted small mb-3">
                       Accounts will be subscription based.
                     </p>
@@ -102,7 +109,7 @@ const LoginPage = ({ location }) => {
             </div>
           )}
         </div>
-      </main>
+      </div>
     </Layout>
   )
 }

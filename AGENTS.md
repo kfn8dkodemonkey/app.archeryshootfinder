@@ -1,5 +1,52 @@
 # AGENTS.md
 
+## Production branch protection (mandatory)
+
+- Never modify, commit to, merge into, rebase, reset, or push `main` without explicit user approval for that specific action.
+- Never trigger a production Netlify deployment without explicit user approval.
+- Perform development on `NewLayout` or another authorized development branch.
+- Read-only inspection of `main` is permitted.
+- Do not automatically merge development work into `main`.
+- Avoid unnecessary Netlify builds, deploy previews, and CI runs to conserve usage.
+- Before requesting approval for a production change, report the proposed changes, validation results, known risks, and expected deployment impact.
+- Preserve existing staged and uncommitted work.
+- These restrictions override any general instructions to automatically commit, push, merge, or deploy.
+
+## Ongoing issue workflow
+
+- Identify the active GitHub issue before starting work.
+- Record changes, related defects and fixes, actual test results, blockers, and next steps under that issue.
+- Fix related defects within authorized frontend scope when practical.
+- Check for duplicates before creating separate linked issues for unrelated defects, substantial follow-up, or work requiring separate approval.
+- Before pausing or switching issues, record progress and remaining work.
+- Close an issue only when every acceptance criterion is implemented and verified. Update its status in the user-owned Public-MVP Project #4: https://github.com/users/kfn8dkodemonkey/projects/4.
+- Distinguish local implementation, verified work, and production deployment. Untested work remains open.
+- Database and scraper-owned problems belong in https://github.com/kfn8dkodemonkey/ASF-DataScraper. Create or update an appropriate issue there and cross-link the frontend issue. Do not modify scraper code or database records.
+
+## Cohesive batch execution and issue synchronization
+
+- Work in cohesive batches within the explicitly authorized scope; do not stop after each individual finding or issue when independent work remains.
+- Implement confirmed fixes, run appropriate focused checks permitted by this file, and record actual results, failures, and remaining blockers without asking the user to separately request logging.
+- Post progress, verified PASS evidence, failures, and blockers to the owning GitHub issues when an approved connection is available. Before retrying an uncertain write, read the current issue comments and skip an update that is already present.
+- When every acceptance criterion is implemented and verified, post completion evidence, close the issue, and mark its existing item Done in the user-owned Public-MVP Project #4. If any criterion remains unverified, keep the issue open, record exactly what remains, and continue independent authorized work.
+- For new defects, check existing issues for duplicates. Fix related defects immediately when within scope; create and cross-link a separate issue for a distinct defect or work needing separate approval.
+- Keep collection, normalization, validation, deduplication, classification, geocoding, imports, and canonical data preparation in DataScraper. Record and cross-link scraper/database-owned findings there; never implement those changes in this frontend repository.
+- Distinguish automated results, user-reported manual results, source inspection, and untested checks. Never infer completion or lower acceptance criteria to close an issue.
+- Use an available approved GitHub connection. If executor access is blocked, preserve one persistent queue in `docs/pending-github-updates.md` and prepare one consolidated manual synchronization command. Do not repeatedly diagnose the known restriction or ask the user to post comments one at a time.
+- Apply POUR principles and WCAG 2.2 Level AA throughout every MVP and every implementation batch, alongside all repository/project rules. Accessibility is continuous implementation and focused-validation work; fix confirmed in-scope barriers rather than deferring them to a later audit.
+- For each MVP cleanup, verify the changed functionality and record actual evidence and remaining gaps.
+- The comprehensive whole-app WEAR-TT/POCC review, audit, and reconciliation belong in the Finalized project. Keep #63 open and preserve its history; propose placing or cross-linking it with that Finalized work, but do not mark it complete or claim conformance from partial checks. The Finalized review does not authorize deferring known accessibility defects.
+- Ask the user only for consequential product decisions, required manual checks unavailable to the agent, or actions outside existing authorization.
+
+## MVP checkpoint tracking and handoff
+
+- Maintain one concise checkpoint status table for the active MVP in `docs/mvp-project-planning-worksheet.md`, with columns: Checkpoint, Status, Completed evidence, Remaining work/blocker, Next action.
+- Track these checkpoints after each meaningful batch: scope agreed; implementation in meaningful user-facing batches; focused functional/accessibility validation; MVP-specific cleanup/documentation/issue reconciliation; completion/handoff. Use only `Not started`, `In progress`, `Blocked`, or `Complete` as status values.
+- Update the table automatically after each meaningful batch. Reuse recorded evidence and do not repeat passed checks unnecessarily. Distinguish implementation/code completion, validation, and deployment status. Record deferred work explicitly; do not mark it Complete.
+- Implementation may be Complete while validation remains pending. Overall MVP completion requires its agreed criteria to be satisfied.
+- When an MVP is complete, summarize delivered outcomes and validation, identify deferred work and pending release approvals, and list remaining MVPs/projects with their purpose and dependencies. Ask the user which to start next and do not begin another MVP automatically.
+- Apply POUR and WCAG 2.2 Level AA throughout. Comprehensive POCC and whole-app audit belong in Finalized; fix known in-scope barriers during the relevant MVP rather than deferring them.
+
 ## Project architecture
 
 - ASFinder: Gatsby 5, React 18, JavaScript (no TypeScript).
@@ -9,6 +56,13 @@
 - Filters: `src/utils/shootFilters.js` and `src/utils/venueFilters.js`.
 - Portal: Snipcart and `/portal/*`. Logged-out users are redirected to `/pricing`.
 - MongoDB/Mongoose access is limited to `gatsby-node.js` and `models/` unless I authorize a change.
+
+## MVP scope boundaries
+
+- Public-MVP is account-free discovery of shoots, Venues, Associations, and the agreed offline functionality. Do not treat future account or billing requirements as unresolved Public-MVP scope.
+- Stytch login, account creation, and user profiles belong to User-Profile-MVP.
+- Venue administration, its dashboard, and Snipcart billing belong to Admin-MVP.
+- Detailed requirements for User-Profile-MVP and Admin-MVP remain undecided. Do not invent or implement those future features without approved scope.
 
 ## Domain model and ShootingEvents rules
 

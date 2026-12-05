@@ -1,0 +1,9 @@
+<!-- asfinder-pending-update: issue-58-v2-fixture-v1 -->
+
+Progress update — existing evidence and isolated-fixture proposal; no build, test rerun, database access, or canonical-data change.
+
+Saved development-target evidence: 386 Venues, 58 Shoots, 5 Associations, 8 ShootGroups; 54 Venue-organized and 4 Association-organized Shoots, with no both/neither organizer cases; 58/58 eventLocation and ISO date/endDate values; 18 of 54 comparable event locations match organizer location and 36 differ. All 58 Shoots have one resolved canonical sanctioning ID. The generated Associations contain 16 URL-string rulebook entries and no object-form entries. Previously reported 28 focused tests pass and cover date/timezone, object rulebooks, multiple sanctioners, unresolved references, and organizer/sanctioner separation.
+
+Remaining data-coverage gap: no object-form rulebook, multiple-sanctioner, or unresolved-reference examples occur in this generated dataset. Keep #58 open; helper tests do not prove these source-to-Gatsby cases.
+
+Smallest isolated fixture proposal (not implemented): add sanitized fixture JSON for two Associations (one URL-string rulebook and one object rulebook) and two Shoots (one with multiple canonical sanctioning IDs including an intentionally unresolved ID; one Association-organized), with a separate Venue organizer and ShootGroup relationship represented. Extract only the existing document-to-Gatsby-node mapping into a pure helper used by sourceNodes and the fixture test. Feed fixtures through Gatsby createNode stubs and assert the resulting GraphQL-facing node fields/relationships remain separate, preserve both rulebook shapes, resolve known sanctioners, and tolerate the unknown reference. If full @link resolver behavior is required, run one separately approved Gatsby integration build against a disposable fixture-only copy; do not use MongoDB or alter production data.

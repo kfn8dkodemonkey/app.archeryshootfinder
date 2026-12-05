@@ -1,7 +1,7 @@
 import * as React from "react"
 
 const Dashboard = () => (
-  <section className="p-4">
+  <section className="profile-dashboard p-4">
     <h2 className="mb-3">Venue Dashboard</h2>
     <div className="alert alert-info" role="status">
       Venue management and analytics are temporarily unavailable while this

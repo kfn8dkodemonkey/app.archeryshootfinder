@@ -5,11 +5,12 @@ import { Link } from "gatsby"
 const Footer = () => {
   return (
     <footer
-      aria-label="Quick navigation"
-      className="bg-primary text-light py-3 mb-5 fixed-bottom container-fluid gx-0"
-      style={{ height: "80px", zIndex: 1030 }}
+      className="text-light fixed-bottom container-fluid gx-0"
     >
-      <nav className="row footer-nav align-items-center g-0">
+      <nav
+        aria-label="Quick navigation"
+        className="row footer-nav align-items-center g-0"
+      >
         <div className="col">
           <Link to="/" className="text-decoration-none text-white">
             <i className="bi bi-house-door fs-4" aria-hidden="true"></i>
@@ -36,17 +37,17 @@ const Footer = () => {
             to="/venues?type=Club%2CRange"
             className="text-decoration-none text-white"
           >
-            <i className="bi bi-trophy fs-4" aria-hidden="true"></i>
-            <span>Clubs &amp; Ranges</span>
+            <i className="bi bi-building fs-4" aria-hidden="true"></i>
+            <span>Venue</span>
           </Link>
         </div>
         <div className="col">
           <Link
-            to="/venues?type=Pro%20Shop"
+            to="/associations"
             className="text-decoration-none text-white"
           >
-            <i className="bi bi-shop-window fs-4" aria-hidden="true"></i>
-            <span>Pro Shop</span>
+            <i className="bi bi-diagram-3 fs-4" aria-hidden="true"></i>
+            <span>Association</span>
           </Link>
         </div>
       </nav>

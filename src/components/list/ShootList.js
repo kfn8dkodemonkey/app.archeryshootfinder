@@ -4,47 +4,53 @@ import PropTypes from "prop-types"
 import { getDistance } from "../../utils/distance"
 import ShootFilters from "./ShootFilters"
 import ShootAccordionItem from "./ShootAccordionItem"
+import ResultCountStatus from "./ResultCountStatus"
+import { compareShootDates } from "../../utils/shootDates.mjs"
+import { getShootGroupId, groupShootOccurrences } from "../../utils/shootGroups.mjs"
 
 const ShootList = ({
   shoots = [],
+  canonicalShoots = shoots,
   allShoots = shoots,
   onVisibleShootsChange,
   onSelectShoot,
   userLocation,
+  onRequestLocation,
+  locationStatus,
   sortField = "date",
   sortDirection = "asc",
 }) => {
-  const sortedShoots = React.useMemo(() => {
-    return [...shoots].sort((a, b) => {
-      let aVal, bVal
-      switch (sortField) {
-        case "name":
-          aVal = (a.sname || "").toLowerCase()
-          bVal = (b.sname || "").toLowerCase()
-          return sortDirection === "asc"
-            ? aVal.localeCompare(bVal)
-            : bVal.localeCompare(aVal)
-        case "date":
-          aVal = new Date(a.date)
-          bVal = new Date(b.date)
-          return sortDirection === "asc" ? aVal - bVal : bVal - aVal
-        case "distance":
-          if (!userLocation || !a.effectiveLocation || !b.effectiveLocation)
-            return 0
-          aVal = getDistance(userLocation, a.effectiveLocation)
-          bVal = getDistance(userLocation, b.effectiveLocation)
-          return sortDirection === "asc" ? aVal - bVal : bVal - aVal
-        case "venue":
-          aVal = (a.venue?.vname || "").toLowerCase()
-          bVal = (b.venue?.vname || "").toLowerCase()
-          return sortDirection === "asc"
-            ? aVal.localeCompare(bVal)
-            : bVal.localeCompare(aVal)
-        default:
-          return 0
+  const compareShoots = React.useCallback((a, b) => {
+    let aVal, bVal
+    switch (sortField) {
+      case "name":
+        aVal = (a.sname || "").toLowerCase()
+        bVal = (b.sname || "").toLowerCase()
+        return sortDirection === "asc" ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal)
+      case "date": {
+        const dateOrder = compareShootDates(a.date, b.date, sortDirection)
+        if (dateOrder !== 0 || !userLocation || sortDirection !== "asc") return dateOrder
+        const aDistance = a.effectiveLocation ? getDistance(userLocation, a.effectiveLocation) : Infinity
+        const bDistance = b.effectiveLocation ? getDistance(userLocation, b.effectiveLocation) : Infinity
+        return aDistance - bDistance
       }
-    })
-  }, [shoots, sortField, sortDirection, userLocation])
+      case "distance":
+        if (!userLocation || !a.effectiveLocation || !b.effectiveLocation) return 0
+        aVal = getDistance(userLocation, a.effectiveLocation)
+        bVal = getDistance(userLocation, b.effectiveLocation)
+        return sortDirection === "asc" ? aVal - bVal : bVal - aVal
+      case "venue":
+        aVal = (a.venue?.vname || "").toLowerCase()
+        bVal = (b.venue?.vname || "").toLowerCase()
+        return sortDirection === "asc" ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal)
+      default:
+        return 0
+    }
+  }, [sortField, sortDirection, userLocation])
+
+  const sortedShoots = React.useMemo(() => {
+    return [...shoots].sort(compareShoots)
+  }, [shoots, compareShoots])
 
   const [filteredShoots, setFilteredShoots] = React.useState(sortedShoots)
   const [openGroupId, setOpenGroupId] = React.useState(null)
@@ -55,39 +61,30 @@ const ShootList = ({
 
   // Only shoots with an explicit groupId share a group heading.
   const eventGroups = React.useMemo(() => {
-    const grouped = filteredShoots.reduce((acc, shoot) => {
-      const groupId = String(shoot.groupId || shoot.group?.groupId || "").trim()
-      if (groupId) {
-        const key = `group-${groupId}`
-        if (!acc[key]) acc[key] = []
-        acc[key].push(shoot)
-        return acc
-      }
-
-      const key = `shoot-${shoot.shootId || shoot.id}`
-      acc[key] = [shoot]
-      return acc
-    }, {})
-    return Object.entries(grouped).map(([key, group]) => [
-      key,
-      group,
-      group[0]?.groupId || group[0]?.group?.groupId ? "group" : "events",
+    return groupShootOccurrences(filteredShoots).map(group => [
+      group.key,
+      group.shoots,
+      group.isExplicitGroup ? "group" : "events",
     ])
   }, [filteredShoots])
 
   const handleFilteredChange = React.useCallback(
     results => {
-      setFilteredShoots(results)
-      onVisibleShootsChange?.(results)
+      const orderedResults = [...results].sort(compareShoots)
+      setFilteredShoots(orderedResults)
+      onVisibleShootsChange?.(orderedResults)
     },
-    [onVisibleShootsChange]
+    [onVisibleShootsChange, compareShoots]
   )
 
   if (allShoots.length === 0) {
     return (
-      <div className="alert alert-info text-center py-5 my-4">
-        No upcoming events found.
-      </div>
+      <>
+        <ResultCountStatus count={0} singular="event" plural="events" />
+        <div className="alert alert-info text-center py-5 my-4">
+          No upcoming events found.
+        </div>
+      </>
     )
   }
 
@@ -98,6 +95,13 @@ const ShootList = ({
         allShoots={allShoots}
         onFilteredChange={handleFilteredChange}
         userLocation={userLocation}
+        onRequestLocation={onRequestLocation}
+        locationStatus={locationStatus}
+      />
+      <ResultCountStatus
+        count={filteredShoots.length}
+        singular="event"
+        plural="events"
       />
       {filteredShoots.length === 0 && (
         <div className="alert alert-info text-center py-5 my-4">
@@ -110,6 +114,9 @@ const ShootList = ({
             key={groupId}
             venueId={groupId}
             venueShoots={groupShoots}
+            canonicalGroupShoots={getShootGroupId(groupShoots[0])
+              ? canonicalShoots.filter(shoot => getShootGroupId(shoot) === getShootGroupId(groupShoots[0]))
+              : groupShoots}
             vIndex={gIndex}
             isOpen={openGroupId === groupId}
             onToggle={groupId =>
@@ -127,10 +134,13 @@ const ShootList = ({
 
 ShootList.propTypes = {
   shoots: PropTypes.array,
+  canonicalShoots: PropTypes.array,
   allShoots: PropTypes.array,
   onVisibleShootsChange: PropTypes.func,
   onSelectShoot: PropTypes.func,
   userLocation: PropTypes.object,
+  onRequestLocation: PropTypes.func,
+  locationStatus: PropTypes.string,
   sortField: PropTypes.string,
   sortDirection: PropTypes.string,
 }

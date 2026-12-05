@@ -1,11 +1,12 @@
 import * as React from "react"
 import Layout from "../components/layout/Layout"
+import PageHeading from "../components/layout/PageHeading"
 import Seo from "../components/seo"
 
 const VenueFeedbackPage = () => (
   <Layout>
     <Seo title="Help Shape Venue Listings - Archery Shoot Finder" />
-    <main className="container pt-5 pb-5 my-5">
+    <div className="container feedback-page">
       <div className="row justify-content-center">
         <div className="col-lg-8">
           <div className="text-center mb-4">
@@ -13,12 +14,12 @@ const VenueFeedbackPage = () => (
               <i className="bi bi-tools me-1" aria-hidden="true" />
               In development
             </span>
-            <h1 className="fs-2 mb-3">Help us shape venue listings</h1>
-            <p className="lead">
-              We’re developing a way for archery clubs, ranges, and shops to
-              claim and manage their listings. We’d like to hear what would be
-              useful to you before we build it.
-            </p>
+            <PageHeading
+              eyebrow="VENUE LISTINGS"
+              title="Help us shape venue listings"
+              description="We’re developing a way for archery clubs, ranges, and shops to claim and manage their listings. We’d like to hear what would be useful to you before we build it."
+              className="feedback-page__heading"
+            />
           </div>
 
           <div className="card shadow-sm">
@@ -122,7 +123,7 @@ const VenueFeedbackPage = () => (
           </p>
         </div>
       </div>
-    </main>
+    </div>
   </Layout>
 )
 

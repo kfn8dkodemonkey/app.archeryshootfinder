@@ -1,0 +1,40 @@
+name: Visual facelift
+description: Plan approved ASFinder styling work while preserving current functionality.
+title: "[Facelift] "
+labels: []
+body:
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and exclusions
+      description: Specify affected surfaces and explicitly exclude features, behavior changes, and schema/query changes.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Existing functionality to preserve
+      description: Routes, navigation, actions, filters, sorting, maps, forms, data handling, information order, and user flows.
+    validations:
+      required: true
+  - type: textarea
+    id: v2
+    attributes:
+      label: V2 compatibility requirements
+      description: Record relevant organizer, location, sanctioning, ShootGroup, date, rulebook, unresolved-reference, and database-isolation requirements. Report necessary schema/query corrections separately for approval.
+    validations:
+      required: true
+  - type: textarea
+    id: accessibility
+    attributes:
+      label: Accessibility acceptance criteria
+      description: Include applicable keyboard, screen-reader, contrast, focus, target-size, zoom/reflow, text-spacing, and non-map access checks. Mark inapplicable items with “N/A — reason: ...”.
+    validations:
+      required: true
+  - type: textarea
+    id: validation
+    attributes:
+      label: Validation and blockers
+      description: List checks, failures, dependencies, known blockers, and untested areas. Do not claim conformance from partial testing.
+    validations:
+      required: true

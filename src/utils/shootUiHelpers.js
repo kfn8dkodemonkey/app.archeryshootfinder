@@ -1,4 +1,5 @@
 // src/utils/shootUiHelpers.js
+import { formatShootDateRange } from "./shootDates.mjs"
 
 /**
  * Checks a list or an individual shoot to determine verification badges.
@@ -12,7 +13,7 @@ export const getStatusInfo = target => {
   }
   return target?.isVerified
     ? { className: "bg-success text-white", label: "Verified" }
-    : { className: "bg-warning text-dark", label: "Not Verified" }
+    : { className: "bg-warning text-dark", label: "Unverified" }
 }
 
 /**
@@ -28,24 +29,4 @@ export const getAssociationBadge = assocType => {
 /**
  * Formats multi-day or single-day events intelligently while dropping duplicate months.
  */
-export const formatDateShort = (start, end) => {
-  const s = new Date(`${start}T00:00:00`)
-  const e = new Date(`${end || start}T00:00:00`)
-
-  if (s.toDateString() === e.toDateString()) {
-    return s.toLocaleDateString("en-US", { month: "short", day: "numeric" })
-  }
-
-  if (s.getMonth() === e.getMonth() && s.getFullYear() === e.getFullYear()) {
-    const startStr = s.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-    })
-    return `${startStr} - ${e.getDate()}`
-  }
-
-  return `${s.toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-  })} - ${e.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`
-}
+export const formatDateShort = formatShootDateRange

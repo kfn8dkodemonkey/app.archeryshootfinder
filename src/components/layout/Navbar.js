@@ -57,8 +57,8 @@ const Navbar = ({ siteTitle, siteDesc }) => {
 
   return (
     <nav
-      className="navbar navbar-expand-lg navbar-dark bg-primary fixed-top shadow-sm"
-      style={{ zIndex: 1050 }}
+      aria-label="Main navigation"
+      className="navbar navbar-expand-lg navbar-dark fixed-top shadow-sm"
     >
       <div className="container-fluid">
         <Link

@@ -74,6 +74,7 @@ export const query = graphql`
         contact {
           phone
           email
+          website
           membershipUrl
         }
         isMembership

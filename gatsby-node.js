@@ -2,8 +2,25 @@ require("dotenv").config({
   path: `.env.${process.env.NODE_ENV}`,
 })
 
+const fs = require("fs")
 const path = require("path")
 const { MongoClient } = require("mongodb")
+const {
+  clearLegacyPublicMongoUris,
+  resolveMongoConfig,
+} = require("./gatsby-mongo-config.cjs")
+const {
+  buildCorePrecacheEntries,
+  patchNavigationPrecacheLookup,
+  verifyWorkboxPrecacheAppend,
+} = require("./src/utils/offlineCorePrecache.cjs")
+const {
+  hasValidShootGroupIdentity,
+  mapShootDocument,
+  mapVenueDocument,
+} = require("./src/utils/mongoNodeMappers.cjs")
+
+clearLegacyPublicMongoUris()
 
 const VENUE_PROJECTION = {
   _id: 1,
@@ -37,6 +54,7 @@ const VENUE_PROJECTION = {
   amenities: 1,
   services: 1,
   sanctioning: 1,
+  sanctioningAssociationIds: 1,
   sanctions: 1,
   source: 1,
   bowTypes: 1,
@@ -56,15 +74,20 @@ const SHOOT_PROJECTION = {
   seriesName: 1, // Destination circuits / league series title
   slug: 1,
   venueId: 1,
+  associationId: 1,
   associationType: 1,
+  eventType: 1,
   description: 1,
   shootLocation: 1,
   location: 1,
+  eventLocation: 1,
   date: 1,
   endDate: 1,
   startTime: 1,
   endTime: 1,
+  schedule: 1,
   shootFormat: 1,
+  shootType: 1,
   shootClass: 1,
   bowTypes: 1,
   skillLevel: 1,
@@ -109,6 +132,10 @@ const ASSOCIATION_PROJECTION = {
   state: 1,
   parentID: 1,
   inheritsRulesFromParent: 1,
+  // Optional legacy read-model field; not part of the locked V2 Association schema.
+  location: 1,
+  rulesUrl: 1,
+  // Legacy compatibility only; not part of the locked V2 Association schema.
   ruleBooks: 1,
 }
 
@@ -139,15 +166,8 @@ exports.sourceNodes = async ({
   const { createNode } = actions
   const nodeApi = { createNode, createNodeId, createContentDigest }
 
-  const uri =
-    process.env.MONGO_URI ||
-    process.env.GATSBY_MONGO_URI ||
-    process.env.GATSBY_MONGODB_URI
-
-  if (!uri) {
-    reporter.info("No MongoDB URI — skipping sourceNodes.")
-    return
-  }
+  const { target, databaseName, uri } = resolveMongoConfig(process.env)
+  reporter.info(`MongoDB data target: ${target} (${databaseName})`)
 
   const client = new MongoClient(uri, {
     tls: true,
@@ -158,11 +178,6 @@ exports.sourceNodes = async ({
 
   try {
     await client.connect()
-    // Local development uses the isolated dev database by default. Production keeps
-    // the existing live database unless MONGODB_DATABASE explicitly overrides it.
-    const databaseName =
-      process.env.MONGODB_DATABASE ||
-      (process.env.NODE_ENV === "development" ? "ASFinder-Dev" : "ASFinder")
     const db = client.db(databaseName)
 
     const [venuesData, shootsData, associationsData, shootGroupsData] =
@@ -190,40 +205,16 @@ exports.sourceNodes = async ({
         type: "VenuesJson",
         prefix: "mongo-venue",
         doc: venue,
-        extra: {
-          venueId: venue.venueId || String(venue._id),
-          vname: venue.vname || venue.name,
-          isClaimed:
-            venue.isClaimed === true ||
-            venue.isClaimed === "true" ||
-            venue.isClaimed === 1 ||
-            venue.isClaimed === "1",
-          hours: Array.isArray(venue.hours)
-            ? venue.hours
-            : venue.hours && typeof venue.hours === "object"
-            ? [venue.hours]
-            : [],
-          safetyEtiquette: Array.isArray(venue.safetyEtiquette)
-            ? venue.safetyEtiquette
-            : Array.isArray(venue.safteyEtiquette)
-            ? venue.safteyEtiquette
-            : [],
-        },
+        extra: mapVenueDocument(venue),
       })
     })
 
     shootsData.forEach(shoot => {
-      const shootId = shoot.shootId == null ? "" : String(shoot.shootId).trim()
-      const venueId = shoot.venueId == null ? "" : String(shoot.venueId).trim()
+      const mappedShoot = mapShootDocument(shoot)
 
-      if (!shootId || !venueId) {
+      if (!mappedShoot) {
         reporter.warn(
-          `Skipping shoot document ${String(shoot._id)} because it has no ${[
-            !shootId && "shootId",
-            !venueId && "venueId",
-          ]
-            .filter(Boolean)
-            .join(" or ")}.`
+          `Skipping shoot document ${String(shoot._id)} because it has no shootId.`
         )
         return
       }
@@ -232,21 +223,7 @@ exports.sourceNodes = async ({
         type: "ShootsJson",
         prefix: "mongo-shoot",
         doc: shoot,
-        extra: {
-          shootId,
-          venueId,
-          groupId: shoot.group?.groupId,
-          // Keep the physical event location sourced from eventLocations.
-          // Legacy Shoot.location fields are not the event-location source.
-          shootLocation: Array.isArray(shoot.eventLocations)
-            ? shoot.eventLocations.find(location =>
-                location &&
-                Object.values(location).some(
-                  value => value != null && value !== ""
-                )
-              ) || null
-            : null,
-        },
+        extra: mappedShoot,
       })
     })
 
@@ -259,12 +236,7 @@ exports.sourceNodes = async ({
     })
 
     shootGroupsData.forEach(group => {
-      if (
-        typeof group.groupId !== "string" ||
-        !group.groupId.trim() ||
-        typeof group.groupName !== "string" ||
-        !group.groupName.trim()
-      ) {
+      if (!hasValidShootGroupIdentity(group)) {
         reporter.warn(
           `Skipping shoot group document ${String(group._id)} because groupId or groupName is missing.`
         )
@@ -369,10 +341,12 @@ exports.createSchemaCustomization = ({ actions }) => {
       amenities: [String]
       services: [String]
       sanctioning: [String]
+      sanctioningAssociationIds: [String]
       parentAssociationID: String
       associationScope: String
       inheritsRulesFromParent: Boolean
       sanctioningAssociations: [AssociationsJson] @link(by: "acronym", from: "sanctioning")
+      canonicalSanctioningAssociations: [AssociationsJson] @link(by: "AssocID", from: "sanctioningAssociationIds")
       sanctions: [String]
       sanctionsAssociations: [AssociationsJson] @link(by: "AssocID", from: "sanctions")
       source: VenueSource
@@ -387,21 +361,27 @@ exports.createSchemaCustomization = ({ actions }) => {
       shootId: String!
       sname: String
       seriesName: String
-      venueId: String!
+      venueId: String
       venue: VenuesJson @link(by: "venueId", from: "venueId")
+      associationId: String
+      organizingAssociation: AssociationsJson @link(by: "AssocID", from: "associationId")
       description: String
       guidelines: String
       rulesReg: String
       associationType: String
+      eventType: String
       associationID: String
       association: AssociationsJson @link(by: "acronym", from: "associationType")
       location: Location
       shootLocation: Location
-      date: Date
-      endDate: Date
+      eventLocation: EventLocation
+      date: String
+      endDate: String
       startTime: String
       endTime: String
+      schedule: [ShootSchedule]
       shootFormat: [String]
+      shootType: [String]
       shootClass: [String]
       bowTypes: [String]
       skillLevel: [String]
@@ -445,12 +425,9 @@ exports.createSchemaCustomization = ({ actions }) => {
       state: String
       parentID: String
       inheritsRulesFromParent: Boolean
-      ruleBooks: [Rulebook]
-    }
-
-    type Rulebook {
-      ruleName: String!
-      rulebookUrl: String
+      location: Location
+      rulesUrl: String
+      ruleBooks: JSON
     }
 
     type Location {
@@ -520,5 +497,42 @@ exports.createSchemaCustomization = ({ actions }) => {
       cost3Days: Float
       cost4Days: Float
     }
+
+    type ShootSchedule {
+      date: String
+      label: String
+      startTime: String
+      endTime: String
+    }
   `)
+}
+
+exports.onPostBuild = ({ pathPrefix, reporter }) => {
+  const publicDir = path.resolve(process.cwd(), "public")
+  const workerPath = path.resolve(process.cwd(), "public/sw.js")
+  if (!fs.existsSync(workerPath)) {
+    throw new Error("Gatsby Offline did not generate public/sw.js.")
+  }
+
+  const workerSource = fs.readFileSync(workerPath, "utf8")
+  const expectedEntries = buildCorePrecacheEntries({ publicDir, pathPrefix })
+  if (!verifyWorkboxPrecacheAppend(workerSource, expectedEntries)) {
+    throw new Error(
+      "The generated service worker does not contain the complete revisioned ASFinder core precache list."
+    )
+  }
+
+  const patchedWorker = patchNavigationPrecacheLookup(workerSource)
+  if (!patchedWorker.includes("workbox.precaching.getCacheKeyForURL(resource)")) {
+    throw new Error(
+      "The generated service worker does not resolve revisioned route-resource cache keys."
+    )
+  }
+
+  if (patchedWorker !== workerSource) {
+    fs.writeFileSync(workerPath, patchedWorker)
+    reporter.info(
+      "Added revision-aware route-resource lookup to the Gatsby Offline navigation handler."
+    )
+  }
 }

@@ -1,0 +1,128 @@
+{
+  "venues": [
+    {
+      "_id": "fixture-venue-001",
+      "venueId": "fixture-claimed-range",
+      "vname": "Fixture Claimed Range",
+      "venueType": "Range",
+      "isClaimed": true,
+      "sanctioning": ["FUA"],
+      "sanctioningAssociationIds": [
+        "FIXTURE-URL-ASSOC",
+        "FIXTURE-MISSING-ASSOC"
+      ],
+      "location": {
+        "address": "10 Test Lane",
+        "city": "Denver",
+        "state": "CO",
+        "zip": "80202",
+        "lat": 39.7392,
+        "lng": -104.9903
+      },
+      "contact": {
+        "phone": "555-0100",
+        "email": "fixture@example.invalid",
+        "website": "https://example.invalid/fixture"
+      },
+      "hours": [],
+      "amenities": [],
+      "services": [],
+      "rangeType": [],
+      "targetType": [],
+      "bowTypes": []
+    }
+  ],
+  "associations": [
+    {
+      "_id": "fixture-association-001",
+      "AssocID": "FIXTURE-URL-ASSOC",
+      "assocName": "Fixture URL Association",
+      "acronym": "FUA",
+      "scope": "state",
+      "state": "CO",
+      "websiteUrl": "https://example.invalid/fua",
+      "ruleBooks": ["https://example.invalid/fua-rules.pdf"]
+    },
+    {
+      "_id": "fixture-association-002",
+      "AssocID": "FIXTURE-OBJECT-ASSOC",
+      "assocName": "Fixture Object Association",
+      "acronym": "FOA",
+      "scope": "national",
+      "websiteUrl": "https://example.invalid/foa",
+      "ruleBooks": [
+        {
+          "ruleName": "Fixture Range Rules",
+          "rulebookUrl": "https://example.invalid/foa-rules.pdf"
+        }
+      ]
+    }
+  ],
+  "shoots": [
+    {
+      "_id": "fixture-shoot-001",
+      "shootId": "fixture:venue-organized",
+      "sname": "Fixture Venue Shoot",
+      "venueId": "fixture-claimed-range",
+      "associationId": null,
+      "eventLocation": {
+        "name": "Fixture Event Site",
+        "address": "50 Event Road",
+        "city": "Aurora",
+        "state": "CO",
+        "zip": "80012",
+        "lat": 39.7294,
+        "lng": -104.8319
+      },
+      "date": "2027-06-12",
+      "endDate": "2027-06-13",
+      "isDestination": false,
+      "isVerified": false,
+      "isLeague": true,
+      "group": {
+        "groupId": "fixture-series-001",
+        "groupName": "Fixture Series",
+        "groupType": "series",
+        "ownerAssociationId": "FIXTURE-OBJECT-ASSOC"
+      },
+      "sanctioningAssociationIds": [
+        "FIXTURE-URL-ASSOC",
+        "FIXTURE-OBJECT-ASSOC",
+        "FIXTURE-MISSING-ASSOC"
+      ]
+    },
+    {
+      "_id": "fixture-shoot-002",
+      "shootId": "fixture:association-organized",
+      "sname": "Fixture Association Shoot",
+      "venueId": null,
+      "associationId": "FIXTURE-OBJECT-ASSOC",
+      "eventLocation": {
+        "name": "Independent Event Site",
+        "address": "90 Separate Road",
+        "city": "Boulder",
+        "state": "CO",
+        "zip": "80301",
+        "lat": 40.015,
+        "lng": -105.2705
+      },
+      "date": "2027-07-03",
+      "endDate": "2027-07-03",
+      "isDestination": false,
+      "isVerified": false,
+      "isLeague": false,
+      "group": null,
+      "sanctioningAssociationIds": ["FIXTURE-OBJECT-ASSOC"]
+    }
+  ],
+  "shootGroups": [
+    {
+      "_id": "fixture-group-001",
+      "groupId": "fixture-series-001",
+      "groupName": "Fixture Series",
+      "groupType": "series",
+      "ownerAssociationId": "FIXTURE-OBJECT-ASSOC",
+      "description": "Sanitized fixture-only group"
+    }
+  ]
+}

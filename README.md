@@ -19,9 +19,16 @@ Archery Shoot Finder is a Gatsby 5 and React 18 web app for finding archery shoo
 
 ## Configuration
 
-Gatsby loads environment variables from `.env.${NODE_ENV}` in `gatsby-node.js`. For local development, configure `.env.development` in the project root. For production builds, configure `.env.production` or the deployment environment variables.
+Gatsby configuration loads `.env.${NODE_ENV}` for Gatsby settings. MongoDB selection is separate from `NODE_ENV` and must use an explicit data target plus its matching server-side URI:
 
-MongoDB connection strings are accepted in this order: `MONGO_URI`, `GATSBY_MONGO_URI`, then `GATSBY_MONGODB_URI`. Gatsby selects `ASFinder-Dev` when `NODE_ENV=development` and `ASFinder` otherwise. Set `MONGODB_DATABASE` to override the selected database name. Gatsby reads the `venues`, `shoots`, `associations`, and `shootGroups` collections. If no MongoDB URI is configured, Gatsby skips MongoDB sourcing and pages that depend on those nodes will not have directory data. Configure `GATSBY_GOOGLE_MAPS_API_KEY` for the Google Maps integration. Do not commit credentials or environment files containing secrets.
+- Development: `ASFINDER_DATA_TARGET=development` and `ASFINDER_MONGODB_URI_DEVELOPMENT` select `ASFinder-Dev`.
+- Production: `ASFINDER_DATA_TARGET=production` and `ASFINDER_MONGODB_URI_PRODUCTION` select `ASFinder`.
+
+For local development, these values can be supplied by the local environment or `.env.development`. A production-mode Gatsby build can target the development database by explicitly setting `ASFINDER_DATA_TARGET=development`; when the matching URI is not already provided by the process environment, Gatsby loads only `ASFINDER_MONGODB_URI_DEVELOPMENT` from `.env.development`. Production deployment environments must explicitly set the production target and production URI.
+
+Gatsby fails before MongoDB access if the target or its matching URI is missing or invalid. It also rejects a URI path or legacy `MONGODB_DATABASE` value that conflicts with the target. The generic `MONGO_URI`, `GATSBY_MONGO_URI`, and `GATSBY_MONGODB_URI` variables are not used for database selection; legacy GATSBY-prefixed Mongo URI variables are removed before browser bundling. Keep target-specific URI variables server-side, do not prefix them with `GATSBY_`, and do not commit credentials or environment files containing secrets. Configure `GATSBY_GOOGLE_MAPS_API_KEY` separately for the browser Maps integration.
+
+Gatsby reads the `venues`, `shoots`, `associations`, and `shootGroups` collections from the fixed database selected by the explicit target.
 
 ## Development
 
@@ -58,7 +65,7 @@ Gatsby serves the site at `http://localhost:8000` by default. The available pack
 
 ## Data workflow
 
-Public directory data is sourced from MongoDB during Gatsby's `sourceNodes` lifecycle in `gatsby-node.js`. The loader reads the `venues`, `shoots`, `associations`, and `shootGroups` collections from the selected database, applies projections, and creates Gatsby nodes with the types `VenuesJson`, `ShootsJson`, `AssociationsJson`, and `ShootGroupsJson`. Database selection defaults to `ASFinder-Dev` for development and `ASFinder` otherwise; `MONGODB_DATABASE` overrides that choice. A missing MongoDB URI causes sourcing to be skipped, so pages that query these nodes will not have directory data.
+Public directory data is sourced from MongoDB during Gatsby's `sourceNodes` lifecycle in `gatsby-node.js`. The loader reads the four public collections from the fixed database selected by `ASFINDER_DATA_TARGET`, applies projections, and creates Gatsby nodes with the types `VenuesJson`, `ShootsJson`, `AssociationsJson`, and `ShootGroupsJson`. There is no default database and no database-name override; missing or conflicting target configuration fails the Gatsby run before sourcing begins.
 
 Pages use Gatsby GraphQL data such as `allShootsJson` and `allVenuesJson`. The events page renders shoot data through `EventLayout`; the venues page renders the venue directory. `createPages` creates `/venues/{venueId}` pages from venue nodes using `src/templates/spotlight.js`. Shoots and venues are not maintained in a local `src/data/shoots.json` file. Update records through the application's authorized data workflow or MongoDB process, preserving the existing document fields and relationships.
 

@@ -5,6 +5,20 @@ import { useState, useMemo, useEffect } from "react"
 import PropTypes from "prop-types"
 import VenueList from "./VenueList"
 import { filterByDistance } from "../../utils/shootFilters"
+import { getLocationRadius } from "../../utils/eventDirectoryFilters.mjs"
+import PageHeading from "../layout/PageHeading"
+import LocationModeFilter from "./LocationModeFilter"
+import ResultCountStatus from "./ResultCountStatus"
+import { getRequestedDirectoryId } from "../../utils/directoryNavigation.mjs"
+
+export const VenueDirectoryHeading = () => (
+  <PageHeading
+    eyebrow="VENUE DIRECTORY"
+    title="Find clubs, ranges, and pro shops"
+    description="Explore archery venues by location, type, and distance."
+    className="venue-directory__intro"
+  />
+)
 
 const normalizeVenueType = type => {
   const normalized = String(type || "")
@@ -12,27 +26,34 @@ const normalizeVenueType = type => {
     .toUpperCase()
     .replace(/[ _-]+/g, " ")
 
-  return normalized === "PRO SHOPS" ? "PRO SHOP" : normalized
+  if (normalized === "PRO SHOPS") return "PRO SHOP"
+  if (normalized === "PRO_SHOP" || normalized === "PROSHOPS") return "PRO SHOP"
+  return normalized
 }
+
+const VENUE_TYPES = ["Club", "Range", "Pro Shop"]
 
 const Direct = ({
   venues = [],
   allVenues = venues,
   shoots = [],
   userLocation,
+  locationStatus = "idle",
+  onRequestLocation,
   onSelectShoot,
   location, // URL prop to check for footer filter matches
   onFilterChange, // Optional callback to pass filtered results back to a map view
+  showIntro = true,
 }) => {
   const [showUnclaimed, setShowUnclaimed] = useState(true)
   const [sortField, setSortField] = useState("name")
   const [sortDirection, setSortDirection] = useState("asc")
 
   // --- Filter Component Local States ---
-  const [selectedCity, setSelectedCity] = useState("")
   const [selectedState, setSelectedState] = useState("")
-  const [selectedType, setSelectedType] = useState("")
-  const [selectedDistance, setSelectedDistance] = useState("")
+  const [locationMode, setLocationMode] = useState("all")
+  const [selectedTypes, setSelectedTypes] = useState([])
+  const requestedVenueId = getRequestedDirectoryId(location, "venueId", "venue-")
 
   const toggleShowUnclaimed = () => setShowUnclaimed(!showUnclaimed)
 
@@ -46,11 +67,6 @@ const Direct = ({
   }
 
   // --- Dynamic Option Extractors (Sourced from database data arrays) ---
-  const cityOptions = useMemo(() => {
-    const cities = allVenues.map(v => v.location?.city?.trim()).filter(Boolean)
-    return [...new Set(cities)].sort()
-  }, [allVenues])
-
   const stateOptions = useMemo(() => {
     const states = allVenues
       .map(v => v.location?.state?.trim().toUpperCase())
@@ -60,31 +76,32 @@ const Direct = ({
 
   // --- Read & Normalize Inbound Footer / Global Navigation Params ---
   useEffect(() => {
-    if (!location?.search) return
-    const params = new URLSearchParams(location.search)
+    const params = new URLSearchParams(location?.search || "")
     const typeParam = params.get("type")
-
-    if (typeParam) {
-      const types = typeParam.split(",").map(type => type.trim().toUpperCase())
-      if (types.includes("CLUB") && types.includes("RANGE"))
-        setSelectedType("Club,Range")
-      else if (types.includes("CLUB")) setSelectedType("Club")
-      else if (types.includes("RANGE")) setSelectedType("Range")
-      else if (types.some(type => ["PRO_SHOP", "PRO_SHOPS", "PRO SHOP"].includes(type)))
-        setSelectedType("Pro Shop")
+    const types = (typeParam || "")
+      .split(",")
+      .map(normalizeVenueType)
+      .filter(type => VENUE_TYPES.some(allowed => normalizeVenueType(allowed) === type))
+    setSelectedTypes(requestedVenueId ? [] : [...new Set(types)])
+    if (requestedVenueId) {
+      setLocationMode("all")
+      setSelectedState("")
     }
-  }, [location])
+  }, [location, requestedVenueId])
+
+  useEffect(() => {
+    if ((locationStatus === "denied" || locationStatus === "unavailable") && locationMode !== "all") {
+      setLocationMode("all")
+      setSelectedState("")
+    }
+  }, [locationStatus, locationMode])
 
   // --- Computational Filtering Engine ---
   const filteredVenues = useMemo(() => {
-    const hasActiveFilters = Boolean(
-      selectedCity || selectedState || selectedType || selectedDistance
-    )
+    const hasActiveFilters = selectedTypes.length > 0 || locationMode !== "all"
     let result = [...(hasActiveFilters ? allVenues : venues)]
 
-    // 1. Filter by Venue Type Classification (Handles both Arrays and Legacy Strings)
-    if (selectedType) {
-      const selectedTypes = selectedType.split(",").map(normalizeVenueType)
+    if (selectedTypes.length) {
       result = result.filter(v => {
         if (!v.venueType) return false
 
@@ -93,33 +110,34 @@ const Direct = ({
       })
     }
 
-    // 2. Filter by State Abbreviation
-    if (selectedState) {
+    if (locationMode === "state" && selectedState) {
       result = result.filter(
-        v => v.location?.state?.toUpperCase() === selectedState.toUpperCase()
+        v => String(v.location?.state || "").trim().toUpperCase() === selectedState.toUpperCase()
       )
     }
 
-    // 3. Filter by Selected City
-    if (selectedCity) {
-      result = result.filter(
-        v => v.location?.city?.toLowerCase() === selectedCity.toLowerCase()
-      )
+    const radius = getLocationRadius(locationMode)
+    if (radius) {
+      result = userLocation ? filterByDistance(result, userLocation, radius) : []
     }
 
-    if (selectedDistance && userLocation) {
-      result = filterByDistance(result, userLocation, Number(selectedDistance))
+    if (requestedVenueId) {
+      const requestedVenue = allVenues.find(venue => String(venue.venueId) === requestedVenueId)
+      if (requestedVenue && !result.some(venue => String(venue.venueId) === requestedVenueId)) {
+        result.push(requestedVenue)
+      }
     }
 
     return result
   }, [
     venues,
     allVenues,
-    selectedType,
+    selectedTypes,
     selectedState,
-    selectedCity,
-    selectedDistance,
+    locationMode,
     userLocation,
+    requestedVenueId,
+    allVenues,
   ])
 
   // --- Keep External States/Maps Tracked Automatically ---
@@ -131,96 +149,74 @@ const Direct = ({
 
   // --- Reset Toolbar Actions ---
   const handleClearFilters = () => {
-    setSelectedCity("")
     setSelectedState("")
-    setSelectedType("")
-    setSelectedDistance("")
+    setLocationMode("all")
+    setSelectedTypes([])
   }
 
+  const handleLocationModeChange = mode => {
+    setLocationMode(mode)
+    if (mode !== "state") setSelectedState("")
+    if ((mode === "local" || mode === "regional") && !userLocation) onRequestLocation?.()
+  }
+
+  const toggleVenueType = type => {
+    setSelectedTypes(current => current.includes(normalizeVenueType(type))
+      ? current.filter(value => value !== normalizeVenueType(type))
+      : [...current, normalizeVenueType(type)])
+  }
+
+  const hasActiveFilters = selectedTypes.length > 0 || locationMode !== "all"
+  const locationMessage = locationStatus === "requesting"
+    ? "Getting your location to show nearby venues…"
+    : locationStatus === "denied"
+      ? "Location access was denied. Showing all locations; you can choose a state or allow location access to use distance filters."
+      : locationStatus === "unavailable"
+        ? "Location is unavailable. Showing all locations; you can choose a state instead."
+        : locationMode === "state" && !selectedState
+          ? "Choose a state to limit venue results."
+          : ""
+
   return (
-    <section className="directory-section container-fluid px-0">
-      {/* Filter Panel Row */}
-      <div className="d-flex flex-nowrap gap-2 align-items-center mx-0 px-3 pt-2 pb-2 mb-2 overflow-auto">
-        {/* City Selector Menu Dropdown */}
-        <div className="flex-shrink-0" style={{ width: "160px" }}>
-          <select
-            className="form-select"
-            value={selectedCity}
-            onChange={e => setSelectedCity(e.target.value)}
-          >
-            <option value="">All Cities</option>
-            {cityOptions.map(city => (
-              <option key={city} value={city}>
-                {city}
-              </option>
+    <section className="directory-section venue-directory container-fluid px-0">
+      {showIntro && <VenueDirectoryHeading />}
+      <div className="venue-directory__filters mt-3">
+        <LocationModeFilter
+          idPrefix="venue"
+          value={locationMode}
+          onChange={handleLocationModeChange}
+          states={stateOptions}
+          selectedState={selectedState}
+          onStateChange={setSelectedState}
+          stateLabel="Venue state"
+        />
+        <fieldset className="venue-type-filter">
+          <legend>Venue type</legend>
+          <div className="venue-type-filter__choices" role="group" aria-label="Filter by Venue type">
+            <button type="button" aria-pressed={selectedTypes.length === 0} onClick={() => setSelectedTypes([])}>All</button>
+            {VENUE_TYPES.map(type => (
+              <button
+                key={type}
+                type="button"
+                aria-pressed={selectedTypes.includes(normalizeVenueType(type))}
+                onClick={() => toggleVenueType(type)}
+              >
+                {type === "Pro Shop" ? "Shops" : type}
+              </button>
             ))}
-          </select>
-        </div>
-
-        {/* State Selector Menu Dropdown */}
-        <div className="flex-shrink-0" style={{ width: "140px" }}>
-          <select
-            className="form-select"
-            value={selectedState}
-            onChange={e => setSelectedState(e.target.value)}
-          >
-            <option value="">All States</option>
-            {stateOptions.map(st => (
-              <option key={st} value={st}>
-                {st}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* Venue Category Field Type */}
-        <div className="flex-shrink-0" style={{ width: "180px" }}>
-          <select
-            className="form-select"
-            value={selectedType}
-            onChange={e => setSelectedType(e.target.value)}
-          >
-            <option value="">All Venue Types</option>
-            <option value="Club,Range">Clubs &amp; Ranges</option>
-            <option value="Club">Clubs</option>
-            <option value="Range">Ranges</option>
-            <option value="Pro Shop">Pro Shops</option>
-          </select>
-        </div>
-
-        <div className="flex-shrink-0" style={{ width: "160px" }}>
-          <select
-            className="form-select"
-            value={selectedDistance}
-            onChange={e => setSelectedDistance(e.target.value)}
-            aria-label="Filter by distance"
-          >
-            <option value="">All distances</option>
-            <option value="50" disabled={!userLocation}>
-              Within 50 miles
-            </option>
-            <option value="100" disabled={!userLocation}>
-              Within 100 miles
-            </option>
-          </select>
-        </div>
-
-        {/* Reset Action Control Button */}
-        <div className="flex-shrink-0" style={{ width: "130px" }}>
-          <button
-            className="btn btn-outline-success w-100"
-            onClick={handleClearFilters}
-            disabled={
-              !selectedCity &&
-              !selectedState &&
-              !selectedType &&
-              !selectedDistance
-            }
-          >
-            Clear Filters
-          </button>
-        </div>
+          </div>
+        </fieldset>
+        <button className="btn btn-outline-success venue-directory__clear" type="button" onClick={handleClearFilters} disabled={!hasActiveFilters}>
+          Clear filters
+        </button>
+        {locationMessage && <p className="venue-directory__status" role="status" aria-live="polite">{locationMessage}</p>}
       </div>
+      <ResultCountStatus count={filteredVenues.length} singular="venue" plural="venues" />
+      {requestedVenueId && !allVenues.some(venue => String(venue.venueId) === requestedVenueId) && (
+        <p className="alert alert-info" role="status" aria-live="polite">
+          That Venue is not available in this directory. You can continue browsing all Venues.
+        </p>
+      )}
 
       {/* Venue Card Output Container Render Flow */}
       <div className="row gx-0 p-0 mx-0 px-0 mt-3">
@@ -242,6 +238,7 @@ const Direct = ({
                 sortField={sortField}
                 sortDirection={sortDirection}
                 onSelectShoot={onSelectShoot}
+                requestedVenueId={requestedVenueId}
               />
             )}
           </div>
@@ -256,9 +253,12 @@ Direct.propTypes = {
   allVenues: PropTypes.array,
   shoots: PropTypes.array,
   userLocation: PropTypes.object,
+  locationStatus: PropTypes.string,
+  onRequestLocation: PropTypes.func,
   onSelectShoot: PropTypes.func,
   location: PropTypes.object,
   onFilterChange: PropTypes.func,
+  showIntro: PropTypes.bool,
 }
 
 export default React.memo(Direct)

@@ -12,7 +12,9 @@ const Layout = ({
   setView,
   mapProps,
   listProps,
+  mapViewHeader,
   listViewContent,
+  pageClassName = "",
 }) => {
   React.useEffect(() => {
     const closeSnipcartOnOutsideClick = event => {
@@ -43,72 +45,82 @@ const Layout = ({
     }
   `)
 
-  // Force the layout container to lock to the full viewport size on map view
-  const mainClass = "container-fluid gx-0 p-0 flex-grow-1 pb-3"
+  const mainClass = "container-fluid gx-0 flex-grow-1"
   const isMapView = view === "map" && mapProps && listProps
+  const hasDirectoryView = Boolean(listProps && listViewContent)
   const finalMainClass = isMapView
-    ? `${mainClass} map-view vh-100 d-flex flex-column overflow-hidden`
+    ? `${mainClass} map-view`
     : mainClass
+  const isEventsLayout = ["events", "destination"].includes(listProps?.mode)
+  const skipToDirectoryListings = hasDirectoryView && isEventsLayout
+  const directoryLabel = listProps?.mode === "destination" ? "Destination" : "Event"
 
   return (
     <>
-      <OfflineIndicator />
       <Navbar
         siteTitle={data.site.siteMetadata?.title || `Title`}
         siteDesc={data.site.siteMetadata?.description || `Description`}
         view={view}
         setView={setView}
       />
-      <a className="skip-link" href="#main-content">
-        Skip to main content
+      <a className="skip-link" href={skipToDirectoryListings ? "#directory-listings" : "#main-content"}>
+        {skipToDirectoryListings ? `Skip to ${directoryLabel.toLowerCase()} listings` : "Skip to main content"}
       </a>
-      <main id="main-content" tabIndex="-1" className={finalMainClass}>
-        {isMapView ? (
+      <main id="main-content" tabIndex="-1" className={`range-ready-app ${finalMainClass}${isEventsLayout ? " events-layout" : ""}${pageClassName ? ` ${pageClassName}` : ""}`}>
+        <OfflineIndicator />
+        {hasDirectoryView ? (
           <>
-            {/* 1. FIXED TOP ELEMENT: Map Row (Stays static, no scrolling) */}
-            <div className="row g-0 flex-shrink-0">
-              <div
-                className="col"
-                style={{
-                  height: "35vh",
-                  maxHeight: "400px",
-                  minHeight: "250px",
-                }}
-              >
-                <MapComponent {...mapProps} />
-              </div>
+            <div className="directory-map-heading" hidden={!isMapView}>
+              {isMapView && mapViewHeader}
             </div>
-
-            {/* 2. SCROLLABLE CONTAINER: Banner and Tabs content slide underneath here */}
-            <div className="flex-grow-1 overflow-auto bg-white">
-              {/* Marketing Banner */}
-              <div className="row g-0">
-                <div className="col banner d-flex align-items-center justify-content-center py-5 fw-bold text-center">
-                  <p className="pt-2 mb-0 d-flex align-items-center justify-content-center flex-wrap gap-2">
-                    <i className="bi bi-star-fill" style={{ color: "red" }}></i>
-                    <span>Marketing Banner </span>
-                    <span
-                      className="px-3 py-1 rounded-pill ms-2"
+            <div className="directory-map-promo-panel" hidden={!isMapView}>
+              <section
+                id="directory-map"
+                className="directory-map"
+                tabIndex="-1"
+                aria-label={mapProps?.activeTab === "venue" ? "Venue map" : "Event map"}
+              >
+                {isMapView && (
+                  <div className="row g-0 directory-map-container">
+                    <div
+                      className="col directory-map-frame"
                       style={{
-                        backgroundColor: "#d4af37",
-                        color: "#2e4a2e",
-                        fontSize: "0.85rem",
+                        height: "35vh",
+                        maxHeight: "400px",
+                        minHeight: "250px",
                       }}
                     >
-                      COMING SOON
-                    </span>
-                  </p>
+                      <MapComponent {...mapProps} />
+                    </div>
+                  </div>
+                )}
+              </section>
+
+              <div className="map-view-promo">
+                <div className="map-view-promo__inner">
+                  <aside className="banner" aria-label="Promotion">
+                    <div className="map-view-promo__message">
+                      <i className="bi bi-star-fill" aria-hidden="true" />
+                      <div>
+                        <p className="map-view-promo__eyebrow">PROMOTION</p>
+                        <p className="map-view-promo__title">Marketing Banner</p>
+                      </div>
+                    </div>
+                    <span className="map-view-promo__status">COMING SOON</span>
+                  </aside>
                 </div>
               </div>
-
-              {/* List View Tabs Content */}
-              <div className="row g-0">
-                <div className="col">{listViewContent}</div>
-              </div>
+            </div>
+            <div
+              id={skipToDirectoryListings ? "directory-listings" : undefined}
+              tabIndex={skipToDirectoryListings ? -1 : undefined}
+              role={skipToDirectoryListings ? "region" : undefined}
+              aria-label={skipToDirectoryListings ? `${directoryLabel} listings` : undefined}
+              className="directory-list-content"
+            >
+              {listViewContent}
             </div>
           </>
-        ) : view === "list" && listViewContent ? (
-          listViewContent
         ) : (
           children
         )}

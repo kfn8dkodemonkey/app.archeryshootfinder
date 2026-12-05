@@ -7,7 +7,8 @@ const ShootSchema = new mongoose.Schema({
   isLeague: { type: Boolean, default: false },
   isDestination: { type: Boolean, default: false },
   slug: { type: String, default: "" },
-  venueId: { type: String, required: true },
+  venueId: { type: String },
+  associationId: { type: String },
   associationType: String,
   associationID: String,
   guidelines: String,
@@ -34,6 +35,7 @@ const ShootSchema = new mongoose.Schema({
   endTime: String,
 
   shootFormat: [String],
+  shootType: [String],
   shootClass: [String],
   bowTypes: [String],
   skillLevel: [String],
@@ -58,7 +60,17 @@ const ShootSchema = new mongoose.Schema({
     lng: Number,
   },
 
-  // V2 fields are additive so existing records and consumers remain supported.
+  // Canonical V2 physical location; plural legacy data remains readable below.
+  eventLocation: {
+    name: String,
+    address: String,
+    city: String,
+    state: String,
+    zip: String,
+    lat: Number,
+    lng: Number,
+  },
+  // Retain the legacy plural path for compatibility with existing records/consumers.
   eventLocations: {
     type: [
       {

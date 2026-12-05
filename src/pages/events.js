@@ -8,7 +8,7 @@ import EventLayout from "../components/layout/EventLayout"
 const EventPage = ({ data, location }) => {
   return (
     <EventLayout masterRawShoots={data.allShootsJson.nodes} location={location}>
-      <Seo title="Home" />
+      <Seo title="Events and Destinations" />
     </EventLayout>
   )
 }
@@ -22,7 +22,7 @@ EventPage.propTypes = {
   location: PropTypes.object.isRequired,
 }
 
-export const Head = () => <Seo title="Home" />
+export const Head = () => <Seo title="Events and Destinations" />
 
 export default EventPage
 
@@ -33,15 +33,35 @@ export const query = graphql`
         shootId
         sname
         venueId
+        associationId
         isVerified
         date
         endDate
+        startTime
+        endTime
+        schedule {
+          date
+          label
+          startTime
+          endTime
+        }
         shootFormat
+        shootType
         shootClass
         bowTypes
         skillLevel
         entryFee
+        currency
+        pricing {
+          tier
+          note
+          cost1Day
+          cost2Days
+          cost3Days
+          cost4Days
+        }
         description
+        eventType
         amenities
         registrationUrl
         isDestination
@@ -53,22 +73,40 @@ export const query = graphql`
           groupType
           ownerAssociationId
         }
+        organizingAssociation {
+          AssocID
+          assocName
+          acronym
+          location {
+            address
+            city
+            state
+            zip
+            lat
+            lng
+          }
+        }
         shootGroup {
+          description
           ownerAssociation {
             acronym
             assocName
-            websiteUrl
           }
         }
         associationType
         association {
           acronym
           assocName
-          websiteUrl
-          ruleBooks {
-            ruleName
-            rulebookUrl
-          }
+          rulesUrl
+          ruleBooks
+        }
+        sanctioningAssociationIds
+        sanctioningAssociations {
+          AssocID
+          acronym
+          assocName
+          rulesUrl
+          ruleBooks
         }
         location {
           address
@@ -79,6 +117,15 @@ export const query = graphql`
           lng
         }
         shootLocation {
+          address
+          city
+          state
+          zip
+          lat
+          lng
+        }
+        eventLocation {
+          name
           address
           city
           state
@@ -104,11 +151,6 @@ export const query = graphql`
           contact {
             phone
             email
-            website
-            socials {
-              name
-              url
-            }
             membershipUrl
           }
           location {
@@ -119,6 +161,7 @@ export const query = graphql`
             lat
             lng
           }
+          amenities
         }
       }
     }

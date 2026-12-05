@@ -3,6 +3,9 @@ import * as React from "react"
 import { graphql } from "gatsby"
 import Layout from "../components/layout/Layout"
 import Seo from "../components/seo"
+import { normalizeAssociationRules } from "../utils/rulebooks.mjs"
+import { getVenueSanctioningAssociations } from "../utils/sanctioningAssociations.mjs"
+import { getGoogleMapsSearchUrl } from "../utils/mapsLinks.mjs"
 
 const SpotlightTemplate = ({ data }) => {
   const venue = data?.venuesJson
@@ -13,23 +16,11 @@ const SpotlightTemplate = ({ data }) => {
   const relatedDestinations = relatedShoots.filter(
     shoot => shoot.isDestination === true || shoot.isDestination === "true"
   )
+  const sanctioningAssociations = getVenueSanctioningAssociations(venue)
 
   if (!venue) return null
 
-  const mapQuery =
-    venue.location?.lat != null && venue.location?.lng != null
-      ? `${venue.location.lat},${venue.location.lng}`
-      : [
-          venue.location?.address,
-          venue.location?.city,
-          venue.location?.state,
-          venue.location?.zip,
-        ]
-          .filter(Boolean)
-          .join(", ")
-  const directionsUrl = mapQuery
-    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`
-    : null
+  const directionsUrl = getGoogleMapsSearchUrl(venue.location)
   const venueTypes = Array.isArray(venue.venueType)
     ? venue.venueType
     : venue.venueType
@@ -51,24 +42,14 @@ const SpotlightTemplate = ({ data }) => {
       {/* Floating Close Button – always shown on Spotlight pages */}
       <button
         onClick={() => window.history.back()}
-        className="btn btn-dark position-fixed"
-        style={{
-          top: "60px",
-          right: "15px",
-          zIndex: 2000,
-          borderRadius: "50%",
-          width: "48px",
-          height: "48px",
-          fontSize: "1.5rem",
-          lineHeight: "1",
-        }}
+        className="btn btn-dark venue-profile__close"
         aria-label="Close and return to shoot list"
       >
         ✕
       </button>
 
-      <main className="container py-3 py-md-5">
-        <div className="card border-0 shadow-sm mb-4 overflow-hidden">
+      <div className="container venue-profile py-3 py-md-5">
+        <div className="card venue-profile__hero mb-4 overflow-hidden">
           {venue.img ? (
             <img
               src={venue.img}
@@ -214,7 +195,7 @@ const SpotlightTemplate = ({ data }) => {
               <div className="card-body p-3 p-md-4">
                 <h2 className="h4">About the venue</h2>
                 <p className="mb-0">
-                  {venue.bio || "Venue information coming soon."}
+                  {venue.bio || "Not provided"}
                 </p>
               </div>
             </section>
@@ -232,7 +213,7 @@ const SpotlightTemplate = ({ data }) => {
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-muted">No amenities listed.</p>
+                  <p className="text-muted">Amenities not listed.</p>
                 )}
                 <h3 className="h6">Services</h3>
                 {venue.services?.length > 0 ? (
@@ -242,7 +223,7 @@ const SpotlightTemplate = ({ data }) => {
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-muted">No services listed.</p>
+                  <p className="text-muted">Services not listed.</p>
                 )}
                 <p className="mb-0">
                   <strong>Bow types:</strong>{" "}
@@ -288,7 +269,7 @@ const SpotlightTemplate = ({ data }) => {
                         className="list-group-item d-flex justify-content-between gap-3 px-0"
                       >
                         <span>{shoot.sname || "Untitled shoot"}</span>
-                        <span className="text-muted text-nowrap">
+                        <span className="text-muted">
                           {shoot.date || "Date not listed"}
                         </span>
                       </li>
@@ -313,7 +294,7 @@ const SpotlightTemplate = ({ data }) => {
                         className="list-group-item d-flex justify-content-between gap-3 px-0"
                       >
                         <span>{shoot.sname || "Untitled shoot"}</span>
-                        <span className="text-muted text-nowrap">
+                        <span className="text-muted">
                           {shoot.date || "Date not listed"}
                         </span>
                       </li>
@@ -331,8 +312,8 @@ const SpotlightTemplate = ({ data }) => {
           <div className="col-12">
             <section className="card shadow-sm">
               <div className="card-body p-3 p-md-4">
-                <h2 className="h4">Venue associations & rulebooks</h2>
-                {venue.sanctioning?.length ? (
+                <h2 className="h4">Venue associations &amp; rules resources</h2>
+                {sanctioningAssociations.length ? (
                   <div className="table-responsive">
                     <table className="table table-striped align-middle mb-0">
                       <thead>
@@ -340,21 +321,20 @@ const SpotlightTemplate = ({ data }) => {
                           <th scope="col">Association</th>
                           <th scope="col">Scope</th>
                           <th scope="col">Website</th>
-                          <th scope="col">Rulebooks</th>
+                          <th scope="col">Official rules / resources</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {venue.sanctioning.map((acronym, index) => {
-                          const association = venue.sanctioningAssociations?.find(
-                            item => item?.acronym === acronym
-                          )
+                        {sanctioningAssociations.map((association, index) => {
+                          const associationId = association.AssocID || association.acronym
+                          const rules = normalizeAssociationRules(association)
 
                           return (
-                            <tr key={`${acronym}-${index}`}>
+                            <tr key={`${associationId}-${index}`}>
                               <td>
-                                {association?.assocName || acronym}
-                                {association?.assocName && (
-                                  <span className="text-muted"> ({acronym})</span>
+                                {association?.assocName || association?.acronym || associationId}
+                                {association?.assocName && association?.acronym && (
+                                  <span className="text-muted"> ({association.acronym})</span>
                                 )}
                               </td>
                               <td>
@@ -374,24 +354,21 @@ const SpotlightTemplate = ({ data }) => {
                                 )}
                               </td>
                               <td>
-                                {association?.ruleBooks?.length ? (
+                                {rules.length ? (
                                   <ul className="list-unstyled mb-0">
-                                    {association.ruleBooks.map(
-                                      (rulebook, ruleIndex) => (
+                                    {rules.map(
+                                      rulebook => (
                                         <li
-                                          key={`${rulebook.ruleName}-${ruleIndex}`}
+                                          key={rulebook.url}
                                         >
-                                          {rulebook.rulebookUrl ? (
-                                            <a
-                                              href={rulebook.rulebookUrl}
-                                              target="_blank"
-                                              rel="noopener noreferrer"
-                                            >
-                                              {rulebook.ruleName || "View rulebook"}
-                                            </a>
-                                          ) : (
-                                            rulebook.ruleName || "Rulebook"
-                                          )}
+                                          <a
+                                            href={rulebook.url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            aria-label={rulebook.accessibleName || rulebook.label}
+                                          >
+                                            {rulebook.label}
+                                          </a>
                                         </li>
                                       )
                                     )}
@@ -418,36 +395,14 @@ const SpotlightTemplate = ({ data }) => {
           <div className="col-12">
             <section className="card border-warning-subtle shadow-sm">
               <div className="card-body p-3 p-md-4">
-                <h2 className="h4">Rules & safety</h2>
-                <div className="row">
-                  {[
-                    ["Behavioral rules", venue.behavioralRules],
-                    ["Equipment rules", venue.gearControl],
-                    ["Safety etiquette", venue.safetyEtiquette],
-                  ].map(([heading, rules]) =>
-                    rules?.length > 0 && (
-                      <div className="col-12 col-md-4" key={heading}>
-                        <h3 className="h6">{heading}</h3>
-                        <ul className="mb-3 mb-md-0">
-                          {rules.map((rule, index) => (
-                            <li key={`${heading}-${index}`}>{rule}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    )
-                  )}
-                </div>
-                {!venue.behavioralRules?.length &&
-                  !venue.gearControl?.length &&
-                  !venue.safetyEtiquette?.length && (
-                    <p className="text-muted mb-0">No venue rules listed.</p>
-                  )}
+                <h2 className="h4">Official venue rules</h2>
+                <p className="text-muted mb-0">Club / Venue rules — Not provided</p>
               </div>
             </section>
           </div>
         </div>
 
-      </main>
+      </div>
     </Layout>
   )
 }
@@ -466,16 +421,25 @@ export const query = graphql`
       img
       alt
       sanctioning
+      sanctioningAssociationIds
       sanctioningAssociations {
         acronym
         assocName
         websiteUrl
         logoUrl
         scope
-        ruleBooks {
-          ruleName
-          rulebookUrl
-        }
+        rulesUrl
+        ruleBooks
+      }
+      canonicalSanctioningAssociations {
+        AssocID
+        acronym
+        assocName
+        websiteUrl
+        logoUrl
+        scope
+        rulesUrl
+        ruleBooks
       }
       amenities
       services
