@@ -151,7 +151,6 @@ export const query = graphql`
           contact {
             phone
             email
-            membershipUrl
           }
           location {
             address

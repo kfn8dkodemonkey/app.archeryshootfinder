@@ -144,16 +144,6 @@ const SpotlightTemplate = ({ data }) => {
                   ) : (
                     <span className="small text-muted">No email listed</span>
                   )}
-                  {venue.contact?.membershipUrl && (
-                    <a
-                      className="btn btn-outline-primary"
-                      href={venue.contact.membershipUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Membership information
-                    </a>
-                  )}
                   {venue.contact?.website ? (
                     <a
                       className="btn btn-outline-secondary"
@@ -467,7 +457,6 @@ export const query = graphql`
         phone
         email
         website
-        membershipUrl
         socials {
           name
           url

@@ -62,6 +62,7 @@ export const query = graphql`
         venueType
         isClaimed
         subscriptionPlan
+        tagline
         bio
         location {
           address
@@ -75,15 +76,22 @@ export const query = graphql`
           phone
           email
           website
-          membershipUrl
         }
         isMembership
+        rangeType
+        targetType
+        maxDistIndoor
+        maxDistOutdoor
+        laneCapIndoor
+        laneCapOutdoor
         hours {
           day
           open
           close
         }
         amenities
+        services
+        bowTypes
       }
     }
   }

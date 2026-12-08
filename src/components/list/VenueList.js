@@ -1,289 +1,230 @@
-// src/components/list/VenueList.js
-// Venue directory tab display
+// Venue directory cards
 import * as React from "react"
 import { Link } from "gatsby"
 import { getDistance } from "../../utils/distance"
 import { getVenueSpotlightHref } from "../../utils/directoryNavigation.mjs"
+import { getGoogleMapsSearchUrl } from "../../utils/mapsLinks.mjs"
 import { safeExternalUrl } from "../../utils/safeExternalUrl.mjs"
 import RecordStatusBadge from "./RecordStatusBadge"
 
-// Venue type is usually a string, but legacy records may contain an array.
-const venueTypeMapping = {
-  Club: {
-    icon: "bi-building",
-    className: "bg-primary text-white",
-    rowBg: "bg-light",
-  },
-  Range: {
-    icon: "bi-bullseye",
-    className: "bg-success text-white",
-    rowBg: "bg-light",
-  },
-  "Pro Shop": {
-    // ← must match DB exactly
-    icon: "bi-shop",
-    className: "bg-danger text-white",
-    rowBg: "bg-light",
-  },
-  default: {
-    icon: "bi-geo-alt",
-    className: "bg-secondary text-white",
-    rowBg: "bg-light",
-  },
+const getVenueShootCounts = (venueId, shoots) => {
+  const venueShoots = shoots.filter(shoot => {
+    const shootVenueId = shoot.venue?.venueId || shoot.venueId
+    return String(shootVenueId) === String(venueId)
+  })
+  const isDestination = shoot => shoot.isDestination === true || shoot.isDestination === "true"
+
+  return {
+    eventCount: venueShoots.filter(shoot => !isDestination(shoot)).length,
+    destinationCount: venueShoots.filter(isDestination).length,
+  }
 }
 
-const VenueList = ({
-  allVenues,
-  shoots = [],
-  location,
-  showUnclaimed = false,
-  requestedVenueId = "",
-}) => {
+const cleanText = value => {
+  if (typeof value === "string") return value.trim()
+  if (typeof value === "number" || typeof value === "boolean") return String(value)
+  return ""
+}
+
+const cleanTextList = value => Array.isArray(value)
+  ? value.map(cleanText).filter(Boolean)
+  : []
+
+const getHoursRows = value => (Array.isArray(value) ? value : value && typeof value === "object" ? [value] : [])
+  .map(hours => {
+    const days = Array.isArray(hours?.day)
+      ? cleanTextList(hours.day).join(", ")
+      : cleanText(hours?.day)
+    const opening = cleanText(hours?.open)
+    const closing = cleanText(hours?.close)
+    return `${days || "Not provided"}: ${opening || "Not provided"}–${closing || "Not provided"}`
+  })
+
+const VenueList = ({ allVenues, shoots = [], location, requestedVenueId = "" }) => {
   const venues = React.useMemo(
     () => Array.isArray(allVenues) ? [...allVenues] : [],
     [allVenues]
   )
-  const [openVenueId, setOpenVenueId] = React.useState(null)
 
   React.useEffect(() => {
-    const hasRequestedVenue = requestedVenueId && venues.some(
-      venue => String(venue.venueId) === requestedVenueId
-    )
-    setOpenVenueId(hasRequestedVenue ? requestedVenueId : null)
-  }, [requestedVenueId, venues])
-
-  React.useEffect(() => {
-    if (!requestedVenueId || openVenueId !== requestedVenueId) return undefined
-    const venueExists = venues.some(venue => String(venue.venueId) === requestedVenueId)
-    if (!venueExists) return undefined
-
+    if (!requestedVenueId || !venues.some(venue => String(venue.venueId) === requestedVenueId)) return undefined
     const frame = window.requestAnimationFrame(() => {
-      const target = document.getElementById(`venue-toggle-${encodeURIComponent(requestedVenueId)}`)
+      const target = document.getElementById(`venue-${encodeURIComponent(requestedVenueId)}`)
       if (!target) return
       const prefersReducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
       target.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "start" })
       target.focus({ preventScroll: true })
     })
-
     return () => window.cancelAnimationFrame(frame)
-  }, [requestedVenueId, openVenueId, venues])
+  }, [requestedVenueId, venues])
 
   if (venues.length === 0) {
-    return (
-      <div
-        className="alert alert-info text-center py-4 my-3 mx-0 px-0"
-        role="alert"
-        aria-live="polite"
-      >
-        No venues found.{" "}
-        {showUnclaimed ? "" : "Toggle to show unclaimed venues."}
-      </div>
-    )
+    return <div className="alert alert-info text-center py-4 my-3" role="status">No venues found.</div>
   }
 
-  if (location && location.lat && location.lng) {
-    venues.sort(
-      (a, b) =>
-        getDistance(location, a.location) - getDistance(location, b.location)
-    )
+  if (location?.lat != null && location?.lng != null) {
+    venues.sort((a, b) => getDistance(location, a.location) - getDistance(location, b.location))
   } else {
-    venues.sort((a, b) => a.vname.localeCompare(b.vname))
-  }
-
-  const getVenueShootCounts = venueId => {
-    const venueShoots = shoots.filter(shoot => {
-      const shootVenueId = shoot.venue?.venueId || shoot.venueId
-      return String(shootVenueId) === String(venueId)
-    })
-
-    const isDestinationShoot = shoot =>
-      shoot.isDestination === true || shoot.isDestination === "true"
-
-    return {
-      eventCount: venueShoots.filter(shoot => !isDestinationShoot(shoot)).length,
-      destinationCount: venueShoots.filter(isDestinationShoot).length,
-    }
+    venues.sort((a, b) => String(a.vname || "").localeCompare(String(b.vname || "")))
   }
 
   return (
-    <div className="row">
+    <div className="venue-card-list">
       {venues.map(venue => {
         const venueLocation = venue.location || {}
         const contact = venue.contact || {}
-        const membership = venue.isMembership === null || venue.isMembership === undefined
-          ? ""
-          : String(venue.isMembership).trim()
-
-        const distanceValue =
-          location && venueLocation.lat != null && venueLocation.lng != null
-            ? getDistance(location, venueLocation).toFixed(1)
-            : "—"
-
-        const distance = `${distanceValue} mi`
-        const venueLocationLabel = [
-          venueLocation.address,
-          [venueLocation.city, venueLocation.state].filter(Boolean).join(", "),
-          venueLocation.zip,
-        ].filter(Boolean).join(", ") || "No Location"
-
-        const venueTypes = Array.isArray(venue.venueType)
-          ? venue.venueType
-          : [venue.venueType]
-        const hostType = venueTypes
-          .map(type => String(type || "").trim().replace(/_/g, " ").toLowerCase())
-          .map(type => Object.keys(venueTypeMapping).find(key => key.toLowerCase() === type))
-          .find(Boolean)
-        const mapping = hostType ? venueTypeMapping[hostType] : null
-
-        const isClaimed =
-          venue.isClaimed === true ||
-          venue.isClaimed === "true" ||
-          venue.isClaimed === 1 ||
-          venue.isClaimed === "1"
-
-        const isNonProfit = venue.subscriptionPlan === "Freemium"
-
-        const hasPhone = contact.phone && contact.phone.trim().length > 0
-        const hasEmail = contact.email && contact.email.trim().length > 0
+        const venueTypes = (Array.isArray(venue.venueType) ? venue.venueType : [venue.venueType])
+          .map(type => String(type || "").trim().replace(/_/g, " "))
+          .filter(Boolean)
+        const rangeTypes = cleanTextList(venue.rangeType)
+        const targetTypes = cleanTextList(venue.targetType)
+        const bowTypes = cleanTextList(venue.bowTypes)
+        const amenities = cleanTextList(venue.amenities)
+        const services = cleanTextList(venue.services)
+        const hoursRows = getHoursRows(venue.hours)
+        const shootingFacilities = [
+          ["Range type", rangeTypes.join(", ")],
+          ["Target type", targetTypes.join(", ")],
+          ["Bow types", bowTypes.join(", ")],
+        ]
+        const indoorDetails = [
+          ["Maximum distance", cleanText(venue.maxDistIndoor)],
+          ["Lane capacity", cleanText(venue.laneCapIndoor)],
+        ]
+        const outdoorDetails = [
+          ["Maximum distance", cleanText(venue.maxDistOutdoor)],
+          ["Lane capacity", cleanText(venue.laneCapOutdoor)],
+        ]
+        const tagline = cleanText(venue.tagline)
+        const bio = cleanText(venue.bio)
+        const membershipValue = cleanText(venue.isMembership)
+        const membership = /^(true|1|required)$/i.test(membershipValue)
+          ? "Membership required"
+          : /^(false|0|not required)$/i.test(membershipValue)
+            ? "No membership required"
+            : membershipValue || "Not provided"
+        const address = [
+          cleanText(venueLocation.address),
+          [cleanText(venueLocation.city), cleanText(venueLocation.state)].filter(Boolean).join(", "),
+          cleanText(venueLocation.zip),
+        ].filter(Boolean).join(", ")
+        const mapsUrl = getGoogleMapsSearchUrl(venueLocation)
+        const distance = location?.lat != null && location?.lng != null
+          ? getDistance(location, venueLocation)
+          : Infinity
         const websiteUrl = safeExternalUrl(contact.website)
+        const website = cleanText(contact.website)
+        const phone = cleanText(contact.phone)
+        const email = cleanText(contact.email)
+        const isClaimed = venue.isClaimed === true || venue.isClaimed === "true" || venue.isClaimed === 1 || venue.isClaimed === "1"
         const spotlightHref = getVenueSpotlightHref({ venueId: venue.venueId, isClaimed })
-
-        const { eventCount, destinationCount } =
-          getVenueShootCounts(venue.venueId)
-        const venueKey = String(venue.venueId || venue.id)
-        const encodedVenueKey = encodeURIComponent(venueKey)
-        const panelId = `venue-details-${encodedVenueKey}`
-        const headingId = `venue-heading-${encodedVenueKey}`
-        const isOpen = openVenueId === venueKey
+        const { eventCount, destinationCount } = getVenueShootCounts(venue.venueId, shoots)
+        const venueId = encodeURIComponent(String(venue.venueId || ""))
+        const isRequestedVenue = requestedVenueId && String(venue.venueId) === requestedVenueId
+        const field = (label, value) => (
+          <p className="venue-card__field" key={label}>
+            <strong>{label}:</strong> {value || "Not provided"}
+          </p>
+        )
 
         return (
-          <div
+          <article
             key={venue.id || venue.venueId}
-            id={`venue-${encodeURIComponent(String(venue.venueId || ""))}`}
-            className="col-12 mb-3"
+            id={`venue-${venueId}`}
+            tabIndex={isRequestedVenue ? -1 : undefined}
+            className={`card venue-card${isRequestedVenue ? " venue-card--requested" : ""}`}
+            aria-labelledby={`venue-heading-${venueId}`}
           >
-            <article className={`card venue-card ${mapping?.rowBg || "bg-light"}`}>
-              <h2 className="venue-card__heading" id={headingId}>
-                <button
-                  id={`venue-toggle-${encodeURIComponent(String(venue.venueId || ""))}`}
-                  className="venue-card__toggle directory-record-focus-target"
-                  type="button"
-                  aria-expanded={isOpen}
-                  aria-controls={panelId}
-                  onClick={() => setOpenVenueId(current => current === venueKey ? null : venueKey)}
-                >
-                  <span className="venue-card__summary">
-                    <span className="venue-card__type-tile">
-                      {mapping && <span className="badge bg-primary text-white">{hostType}</span>}
-                      <RecordStatusBadge>{isClaimed ? "Claimed" : "Unclaimed"}</RecordStatusBadge>
-                    </span>
-                    <span className="venue-card__details-summary">
-                      <span className="venue-card__name">{venue.vname}</span>
-                      <span className="venue-card__location">
-                        <i className="bi bi-geo-alt me-1" aria-hidden="true" />{venueLocationLabel}
-                        {location && <span> · {distance}</span>}
-                      </span>
-                      <span className="venue-card__counts">
-                        {eventCount} {eventCount === 1 ? "event" : "events"}
-                        <span aria-hidden="true"> · </span>
-                        {destinationCount} {destinationCount === 1 ? "destination" : "destinations"}
-                      </span>
-                    </span>
-                  </span>
-                  <span className="venue-card__expand" aria-hidden="true">
-                    <i className={`bi ${isOpen ? "bi-chevron-up" : "bi-chevron-down"}`} />
-                  </span>
-                </button>
-              </h2>
-
-              {/* Card Body */}
-              <div id={panelId} className="venue-card__details" aria-labelledby={headingId} hidden={!isOpen}>
-              <div className="card-body">
-                <div className="row g-3">
-                  <section className="col-12 col-md-6" aria-label={`${venue.vname} location and contact`}>
-                    <h3 className="h6 fw-bold">Location and contact</h3>
-                    <address className="mb-2">{venueLocationLabel}</address>
-                    <ul className="list-unstyled mb-0">
-                      {hasPhone && <li><a href={`tel:${contact.phone}`}>Call {venue.vname}: {contact.phone}</a></li>}
-                      {hasEmail && <li><a href={`mailto:${contact.email}`}>Email {venue.vname}</a></li>}
-                      {websiteUrl && (
-                        <li>
-                          <a href={websiteUrl} target="_blank" rel="noopener noreferrer" aria-label={`Official website for ${venue.vname}`}>
-                            Official website
-                          </a>
-                        </li>
-                      )}
-                      {contact.membershipUrl && (
-                        <li><a href={contact.membershipUrl} target="_blank" rel="noopener noreferrer">Membership information</a></li>
-                      )}
-                      {membership && !/^(true|false|1|0)$/i.test(membership) && (
-                        <li><strong>Venue membership information:</strong> {membership}</li>
-                      )}
-                    </ul>
-                  </section>
-
-                  {Array.isArray(venue.amenities) && venue.amenities.some(item => typeof item === "string" && item.trim()) && (
-                    <section className="col-12 col-md-6" aria-label={`${venue.vname} facility amenities`}>
-                      <h3 className="h6 fw-bold">Facility amenities</h3>
-                      <p className="small mb-0">{venue.amenities.filter(item => typeof item === "string" && item.trim()).join(" · ")}</p>
-                    </section>
-                  )}
-
-                  <div className="col-12">
-                    <p className="small mb-0">Club / Venue rules — Not provided</p>
-                  </div>
-
-                  <section className="col-12" aria-label={`${venue.vname} event listings`}>
-                    <h3 className="h6 fw-bold">Public event listings</h3>
-                    {eventCount > 0 ? (
-                      <Link to={`/events?mode=events&venueId=${encodeURIComponent(venue.venueId)}`} className="me-3">
-                        {eventCount} {eventCount === 1 ? "event" : "events"}
-                      </Link>
-                    ) : (
-                      <span className="text-muted me-3">No events listed</span>
-                    )}
-                    {destinationCount > 0 ? (
-                      <Link to={`/events?mode=destination&venueId=${encodeURIComponent(venue.venueId)}`}>
-                        {destinationCount} {destinationCount === 1 ? "destination" : "destinations"}
-                      </Link>
-                    ) : (
-                      <span className="text-muted">No destinations listed</span>
-                    )}
-                  </section>
+            <header className="venue-card__header">
+              <div className="venue-card__identity">
+                <h2 className="venue-card__name" id={`venue-heading-${venueId}`}>{venue.vname}</h2>
+                <div className="venue-card__badges">
+                  {venueTypes.map(type => <span className="badge venue-card__type-badge" key={type}>{type}</span>)}
+                  <RecordStatusBadge>{isClaimed ? "Claimed" : "Unclaimed"}</RecordStatusBadge>
                 </div>
               </div>
+            </header>
 
-              {/* Card Footer */}
-              <div className="card-footer d-flex justify-content-between align-items-center">
-                {isClaimed ? (
-                  <>
-                    <span className="text-success small">
-                      <i className="bi bi-patch-check-fill" aria-hidden="true"></i>{" "}
-                      {isNonProfit ? "Claimed Club" : "Claimed Venue"}
-                    </span>
-                    {spotlightHref && (
-                      <Link to={spotlightHref} className="btn btn-sm btn-success" aria-label={`View Spotlight for ${venue.vname}`}>
-                        View Spotlight
-                      </Link>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    <span className="text-muted small">
-                      <i className="bi bi-question-circle" aria-hidden="true"></i> Unclaimed
-                    </span>
-                    <Link
-                      to="/venue-feedback"
-                      className="btn btn-sm btn-outline-warning"
-                    >
-                      Suggest an update
-                    </Link>
-                  </>
-                )}
+            <div className="venue-card__about">
+              <h3>About</h3>
+              <p className="venue-card__tagline"><strong>Tagline:</strong> {tagline || "Not provided"}</p>
+              <p><strong>Bio:</strong> {bio || "Not provided"}</p>
+            </div>
+
+            <section className="venue-card__block" aria-labelledby={`venue-visit-${venueId}`}>
+              <h3 className="venue-card__section-heading" id={`venue-visit-${venueId}`}>Plan your visit</h3>
+              <div className="venue-card__two-column">
+                <div className="venue-card__subsection">
+                  <h4>Location</h4>
+                  <address>{address || "Not provided"}</address>
+                  {Number.isFinite(distance) && <p className="venue-card__field">Distance: {distance.toFixed(1)} mi</p>}
+                  {mapsUrl && <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="venue-card__text-link">Map / Directions <span aria-hidden="true">↗</span></a>}
+                </div>
+
+                <div className="venue-card__subsection venue-card__visit-details">
+                  <h4>Hours</h4>
+                  {hoursRows.length > 0 ? <ul className="venue-card__hours">
+                    {hoursRows.map((row, index) => <li key={`${row}-${index}`}>{row}</li>)}
+                  </ul> : <p className="venue-card__field">Not provided</p>}
+                  {field("Phone", phone ? <a href={`tel:${phone}`}>{phone}</a> : "Not provided")}
+                  {field("Email", email ? <a href={`mailto:${email}`}>{email}</a> : "Not provided")}
+                  {field("Website", websiteUrl
+                    ? <a href={websiteUrl} target="_blank" rel="noopener noreferrer">Official website <span aria-hidden="true">↗</span></a>
+                    : website || "Not provided")}
+                  {field("Membership status", membership)}
+                </div>
               </div>
+            </section>
+
+            <section className="venue-card__block" aria-labelledby={`venue-facilities-${venueId}`}>
+              <h3 className="venue-card__section-heading" id={`venue-facilities-${venueId}`}>Shooting facilities</h3>
+              <div className="venue-card__fact-grid venue-card__fact-grid--three">
+                {shootingFacilities.map(([label, value]) => field(label, value))}
               </div>
-            </article>
-          </div>
+            </section>
+
+            <section className="venue-card__block" aria-labelledby={`venue-indoor-outdoor-${venueId}`}>
+              <h3 className="venue-card__section-heading" id={`venue-indoor-outdoor-${venueId}`}>Indoor / Outdoor</h3>
+              <div className="venue-card__two-column">
+                <div className="venue-card__subsection">
+                  <h4>Indoor</h4>
+                  {indoorDetails.map(([label, value]) => field(label, value))}
+                </div>
+                <div className="venue-card__subsection">
+                  <h4>Outdoor</h4>
+                  {outdoorDetails.map(([label, value]) => field(label, value))}
+                </div>
+              </div>
+            </section>
+
+            <section className="venue-card__block" aria-labelledby={`venue-amenities-${venueId}`}>
+              <h3 className="venue-card__section-heading" id={`venue-amenities-${venueId}`}>Amenities &amp; services</h3>
+              <div className="venue-card__two-column">
+                <div className="venue-card__subsection">
+                  <h4>Amenities</h4>
+                  <p className="venue-card__field">{amenities.join(" · ") || "Not provided"}</p>
+                </div>
+                <div className="venue-card__subsection">
+                  <h4>Services</h4>
+                  <p className="venue-card__field">{services.join(" · ") || "Not provided"}</p>
+                </div>
+              </div>
+            </section>
+
+            <section className="venue-card__block venue-card__actions" aria-labelledby={`venue-shoots-${venueId}`}>
+              <h3 className="venue-card__section-heading" id={`venue-shoots-${venueId}`}>Shoots &amp; actions</h3>
+              {(eventCount > 0 || destinationCount > 0) && <nav className="venue-card__events" aria-label={`${venue.vname} related listings`}>
+                {eventCount > 0 && <Link to={`/events?mode=events&venueId=${venueId}`}>{eventCount} {eventCount === 1 ? "event" : "events"}</Link>}
+                {destinationCount > 0 && <Link to={`/events?mode=destination&venueId=${venueId}`}>{destinationCount} {destinationCount === 1 ? "destination" : "destinations"}</Link>}
+              </nav>}
+              <div className="venue-card__action-links">
+                {!isClaimed && <Link to="/venue-feedback" className="btn btn-outline-warning">Claim Venue</Link>}
+                {spotlightHref && <Link to={spotlightHref} className="btn btn-success venue-card__spotlight" aria-label={`View Spotlight for ${venue.vname}`}>
+                  View Spotlight
+                </Link>}
+              </div>
+            </section>
+          </article>
         )
       })}
     </div>

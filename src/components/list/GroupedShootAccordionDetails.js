@@ -111,7 +111,7 @@ const EntryFeeInformation = ({ pricing }) => {
   </div>
 }
 
-const GeneralVenueInformation = ({ address, phone, email, membership, membershipUrl, amenities }) => (
+const GeneralVenueInformation = ({ address, phone, email, membership, amenities }) => (
   <>
     {address && <p><strong>Venue address:</strong> {address}</p>}
     {(phone || email) && <div>
@@ -119,9 +119,8 @@ const GeneralVenueInformation = ({ address, phone, email, membership, membership
       {phone && <p>Phone: <a href={`tel:${phone}`}>{phone}</a></p>}
       {email && <p>Email: <a href={`mailto:${email}`}>{email}</a></p>}
     </div>}
-    {(membership || membershipUrl) && <p>
+    {membership && <p>
       {membership && <><strong>Venue membership information:</strong> {membership}</>}
-      {membershipUrl && <> <a href={membershipUrl} target="_blank" rel="noopener noreferrer">Membership information</a></>}
     </p>}
     {amenities.length > 0 && <p><strong>Permanent Venue amenities:</strong> {amenities.join(", ")}</p>}
   </>
@@ -188,7 +187,6 @@ const GroupedShootAccordionDetails = ({ shoots = [], canonicalShoots = [], varia
         phone={sharedVenuePhone}
         email={sharedVenueEmail}
         membership={sharedVenueMembership}
-        membershipUrl={sharedVenueMembershipUrl}
         amenities={sharedVenueAmenities}
       />}
     </>
@@ -212,7 +210,6 @@ const GroupedShootAccordionDetails = ({ shoots = [], canonicalShoots = [], varia
   const sharedVenuePhone = contactText(sharedVenueContact.phone)
   const sharedVenueEmail = contactText(sharedVenueContact.email)
   const sharedVenueMembership = membershipRequirement(sharedVenue?.isMembership)
-  const sharedVenueMembershipUrl = safeExternalUrl(sharedVenueContact.membershipUrl)
   const sharedVenueAmenities = Array.isArray(sharedVenue?.amenities)
     ? sharedVenue.amenities.filter(item => typeof item === "string" && item.trim())
     : []

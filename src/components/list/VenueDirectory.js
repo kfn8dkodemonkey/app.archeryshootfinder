@@ -40,31 +40,17 @@ const Direct = ({
   userLocation,
   locationStatus = "idle",
   onRequestLocation,
-  onSelectShoot,
   location, // URL prop to check for footer filter matches
   onFilterChange, // Optional callback to pass filtered results back to a map view
   showIntro = true,
 }) => {
-  const [showUnclaimed, setShowUnclaimed] = useState(true)
-  const [sortField, setSortField] = useState("name")
-  const [sortDirection, setSortDirection] = useState("asc")
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
 
   // --- Filter Component Local States ---
   const [selectedState, setSelectedState] = useState("")
   const [locationMode, setLocationMode] = useState("all")
   const [selectedTypes, setSelectedTypes] = useState([])
   const requestedVenueId = getRequestedDirectoryId(location, "venueId", "venue-")
-
-  const toggleShowUnclaimed = () => setShowUnclaimed(!showUnclaimed)
-
-  const handleSort = field => {
-    if (sortField === field) {
-      setSortDirection(sortDirection === "asc" ? "desc" : "asc")
-    } else {
-      setSortField(field)
-      setSortDirection("asc")
-    }
-  }
 
   // --- Dynamic Option Extractors (Sourced from database data arrays) ---
   const stateOptions = useMemo(() => {
@@ -137,7 +123,6 @@ const Direct = ({
     locationMode,
     userLocation,
     requestedVenueId,
-    allVenues,
   ])
 
   // --- Keep External States/Maps Tracked Automatically ---
@@ -180,36 +165,52 @@ const Direct = ({
   return (
     <section className="directory-section venue-directory container-fluid px-0">
       {showIntro && <VenueDirectoryHeading />}
-      <div className="venue-directory__filters mt-3">
-        <LocationModeFilter
-          idPrefix="venue"
-          value={locationMode}
-          onChange={handleLocationModeChange}
-          states={stateOptions}
-          selectedState={selectedState}
-          onStateChange={setSelectedState}
-          stateLabel="Venue state"
-        />
-        <fieldset className="venue-type-filter">
-          <legend>Venue type</legend>
-          <div className="venue-type-filter__choices" role="group" aria-label="Filter by Venue type">
-            <button type="button" aria-pressed={selectedTypes.length === 0} onClick={() => setSelectedTypes([])}>All</button>
-            {VENUE_TYPES.map(type => (
-              <button
-                key={type}
-                type="button"
-                aria-pressed={selectedTypes.includes(normalizeVenueType(type))}
-                onClick={() => toggleVenueType(type)}
-              >
-                {type === "Pro Shop" ? "Shops" : type}
-              </button>
-            ))}
+      <div className="venue-directory__filters event-filters-panel mt-3">
+        <div className="event-filters-panel__heading">
+          <button
+            className="event-filters-panel__mobile-toggle d-lg-none"
+            type="button"
+            onClick={() => setMobileFiltersOpen(open => !open)}
+            aria-expanded={mobileFiltersOpen}
+            aria-controls="venue-filter-options"
+          >
+            <span>Filters</span>
+            {hasActiveFilters && <span className="event-filters-panel__count">{selectedTypes.length + Number(locationMode !== "all")}</span>}
+            <i className={`bi ${mobileFiltersOpen ? "bi-chevron-up" : "bi-chevron-down"}`} aria-hidden="true" />
+          </button>
+          <h2 className="d-none d-lg-block h6 mb-0">Find a venue</h2>
+          {hasActiveFilters && <button type="button" className="btn btn-sm btn-outline-dark" onClick={handleClearFilters}>Clear filters</button>}
+        </div>
+        <div id="venue-filter-options" className={`collapse ${mobileFiltersOpen ? "show" : ""} d-lg-block`}>
+          <div className="venue-directory__filter-fields">
+            <LocationModeFilter
+              idPrefix="venue"
+              value={locationMode}
+              onChange={handleLocationModeChange}
+              states={stateOptions}
+              selectedState={selectedState}
+              onStateChange={setSelectedState}
+              stateLabel="Venue state"
+            />
+            <fieldset className="venue-type-filter">
+              <legend>Venue type</legend>
+              <div className="venue-type-filter__choices" role="group" aria-label="Filter by Venue type">
+                <button type="button" aria-pressed={selectedTypes.length === 0} onClick={() => setSelectedTypes([])}>All</button>
+                {VENUE_TYPES.map(type => (
+                  <button
+                    key={type}
+                    type="button"
+                    aria-pressed={selectedTypes.includes(normalizeVenueType(type))}
+                    onClick={() => toggleVenueType(type)}
+                  >
+                    {type === "Pro Shop" ? "Shops" : type}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
           </div>
-        </fieldset>
-        <button className="btn btn-outline-success venue-directory__clear" type="button" onClick={handleClearFilters} disabled={!hasActiveFilters}>
-          Clear filters
-        </button>
-        {locationMessage && <p className="venue-directory__status" role="status" aria-live="polite">{locationMessage}</p>}
+          {locationMessage && <p className="venue-directory__status" role="status" aria-live="polite">{locationMessage}</p>}
+        </div>
       </div>
       <ResultCountStatus count={filteredVenues.length} singular="venue" plural="venues" />
       {requestedVenueId && !allVenues.some(venue => String(venue.venueId) === requestedVenueId) && (
@@ -219,29 +220,22 @@ const Direct = ({
       )}
 
       {/* Venue Card Output Container Render Flow */}
-      <div className="row gx-0 p-0 mx-0 px-0 mt-3">
-        <div className="col-12 px-0">
-          <div className="list-scroll-container">
-            {filteredVenues.length === 0 ? (
-              <div className="px-3">
-                <div className="alert alert-info text-center py-5 my-4">
-                  No results found. Please use filters to adjust your results.
-                </div>
+      <div className="venue-directory__results mt-3">
+        <div className="list-scroll-container">
+          {filteredVenues.length === 0 ? (
+            <div className="px-3">
+              <div className="alert alert-info text-center py-5 my-4">
+                No results found. Please use filters to adjust your results.
               </div>
-            ) : (
-              <VenueList
-                allVenues={filteredVenues}
-                location={userLocation}
-                showUnclaimed={showUnclaimed}
-                shoots={shoots}
-                onSort={handleSort}
-                sortField={sortField}
-                sortDirection={sortDirection}
-                onSelectShoot={onSelectShoot}
-                requestedVenueId={requestedVenueId}
-              />
-            )}
-          </div>
+            </div>
+          ) : (
+            <VenueList
+              allVenues={filteredVenues}
+              location={userLocation}
+              shoots={shoots}
+              requestedVenueId={requestedVenueId}
+            />
+          )}
         </div>
       </div>
     </section>
@@ -255,7 +249,6 @@ Direct.propTypes = {
   userLocation: PropTypes.object,
   locationStatus: PropTypes.string,
   onRequestLocation: PropTypes.func,
-  onSelectShoot: PropTypes.func,
   location: PropTypes.object,
   onFilterChange: PropTypes.func,
   showIntro: PropTypes.bool,

@@ -1,12 +1,26 @@
 # Pending GitHub issue updates
 
-Prepared 2026-11-20 on NewLayout. User-reported script output confirms the earlier comments on #64, #58, #51, #23, and #46 were skipped by stable-marker checks, and the fixture follow-ups were posted to #58 and #51; URLs are recorded below. #58 is closed and its existing Project #4 item is Done. #51 remains open with its remaining-records blocker documented. Keep #63 open; propose preserving its history and placing/cross-linking its comprehensive WEAR-TT/POCC work with the Finalized project. Do not close #64 while its listed checks remain.
+Prepared 2026-12-08 on NewLayout. The prior comments on #64, #58, #51, #23, and #46 were checked by stable-marker rules; fixture follow-ups were posted to #58 and #51. #58 is closed and its existing Project #4 item is Done. On 2026-12-08 the owner accepted the Venue directory/card review, acceptance was recorded on #51, and live GitHub fetch confirmed #51 is closed as completed. The #51 item in Public-MVP Project #4 still needs to be marked Done; the Projects CLI/API could not connect from this executor. Keep #63 open; propose preserving its history and placing/cross-linking its comprehensive WEAR-TT/POCC work with the Finalized project. Do not close #64 while its listed checks remain.
+
+## #51 Venue directory/card acceptance — Project #4 status sync pending
+
+<!-- asfinder-issue-51-venue-directory-owner-acceptance-2026-12-08 -->
+
+The project owner reported that the Venue directory/card review passed. The owner-accepted scope includes always-visible cards, ordered card sections, supported fields shown with `Not provided` when missing, preserved filters/actions, and claimed-only Spotlight links. The acceptance comment is [#51 comment 7534591381](https://github.com/kfn8dkodemonkey/app.archeryshootfinder/issues/51#issuecomment-7534591381); a live issue fetch confirmed #51 is closed with reason `completed`. This records owner-reported local visual acceptance and prior focused checks; it does not claim a new browser session, database inspection, or production deployment.
+
+The existing #51 item in Public-MVP Project #4 remains unsynchronized because `gh project item-edit` could not connect to api.github.com in this executor. On an authenticated network, verify the existing item and set it Done with:
+
+```sh
+gh project item-edit 4 --owner @me --url https://github.com/kfn8dkodemonkey/app.archeryshootfinder/issues/51 --field Status --value Done
+```
+
+Do not change unrelated issue or project statuses as part of this sync.
 
 ## Redesign backlog reconciliation
 
 - #61 Events and #62 Home/Destination/Venue redesign: user-reported implementation/runtime acceptance checks passed and both issues were reported closed/Done. Reuse that evidence; do not repeat the reviews or post duplicate completion updates. This is user-reported status evidence, not a fresh live GitHub query.
 - #58 V2 integration: closed; existing Project #4 item Done (confirmed by the latest user-run synchronization output).
-- #51 Venue Spotlight: keep open for representative current Venue records and any required deferred-route verification; blocker update is already posted below.
+- #51 Venue directory and Spotlight: owner accepted the directory/card changes; issue closed as completed. The existing Project #4 item still needs to be set to Done using the command above. Prior disposable fixture evidence does not establish current production deferred-route runtime behavior beyond the issue’s owner-accepted criteria.
 - #63 accessibility: keep open; the comprehensive WEAR-TT/POCC audit and reconciliation belong in the Finalized project. Preserve history and propose placement/cross-links; continue fixing confirmed barriers during MVP work.
 - #64 PWA: keep open for offline/install accessibility checks recorded below.
 - Stytch login/account creation/profiles belong to User-Profile-MVP; Venue administration/dashboard/Snipcart billing belong to Admin-MVP. These future requirements do not leave Public-MVP scope unresolved. #23/#46 need reconciliation under those project boundaries; preserve future routes/code and do not expand their functionality here.
@@ -110,6 +124,50 @@ V2 fixture GraphQL verification passed through the existing source-node mapper, 
 Fixture records are synthetic and no canonical records were changed. Gatsby returned two linked Associations plus one `null` link for the unknown ID, and the shared frontend helper preserves it as unresolved. The fixture script’s final success line confirms its assertions and Gatsby build completed; a full fixture warning log was not saved.
 
 ## #51 — Venue Spotlight route/query
+
+### Venue directory card implementation — posted
+
+<!-- asfinder-pending-update: issue-51-venue-directory-cards-2026-12-08 -->
+
+Local progress on `NewLayout`: `src/components/list/VenueList.js` now renders always-visible Venue cards with supplied Venue/type, organization address and Map/Directions, range type, permanent amenities, membership/access, safe public contact links, related Event/Destination links, one claim badge, Suggest an update for unclaimed Venues, and the existing Spotlight route only for claimed Venues. The unsupported “Club / Venue rules — Not provided” placeholder was removed. Current Venue GraphQL has no dedicated rules URL field; Association `rulesUrl` is separate and was not mapped to Venue.
+
+`src/components/list/VenueDirectory.js` and scoped CSS now use the Events mobile filter collapse while preserving URL-derived type selection, selected values, clear behavior, and map result synchronization. Filters and cards share the map’s 1080px desktop width. Added `rangeType` to `src/pages/venues.js`; Gatsby already sources and types it.
+
+Checks: Babel parsed the changed JSX; four focused Node test files passed (directory navigation/Spotlight helper, event directory filters, map links, safe external URLs); `git diff --check` passed. No Gatsby/npm commands or browser verification were run. Owner review remains needed at desktop, mobile, and 320px for alignment, filter state, card content, keyboard/focus, overflow, and fixed-navigation clearance. No database, commit, merge, or deployment changes.
+
+The GitHub connector returned an internal error, but a follow-up read confirmed the comment was created: https://github.com/kfn8dkodemonkey/app.archeryshootfinder/issues/51#issuecomment-7532488781. Do not repost this update. Issue #51 remains open for the existing representative-current-records criterion and the owner’s requested rendered review.
+
+### Venue card information enrichment and unsupported membership URL removal — posted
+
+<!-- asfinder-pending-update: issue-51-venue-card-data-contract-2026-12-08 -->
+
+Local update on `NewLayout`: removed unsupported Venue `contact.membershipUrl` from `VENUE_PROJECTION`, Gatsby’s shared `Contact` type, the Venues/Events/Spotlight GraphQL queries, and Venue, grouped-event Venue-information, and Spotlight rendering. `Contact` is used by linked Venue records; Association membership remains a separate `AssociationsJson.membership` field and was preserved. No Venue model field or alternate URL was added.
+
+Venue page sourcing now requests existing `tagline`, `bio`, `hours`, `services`, `bowTypes`, `targetType`, `maxDistIndoor`, `maxDistOutdoor`, `laneCapIndoor`, and `laneCapOutdoor` fields. Always-visible cards conditionally display populated values. Existing definitions provide String arrays and raw String values; max-distance and lane-capacity units are not defined, and Venue hours have no timezone/format metadata, so values are shown as supplied without conversion or unit claims. Database population was not inspected.
+
+Validation: eight focused Node test files passed; Babel parsed five changed JSX files; PostCSS and GraphQL parsers accepted the changed CSS, queries, and Gatsby type SDL; static assertions confirmed Venue `membershipUrl` is absent and Association `membership` remains; `git diff --check` passed. No Gatsby/npm command, database access, or browser review was performed. Owner browser review remains pending for desktop, mobile, and 320px. Do not close #51; its representative-current-records requirement remains outstanding.
+
+Posted to #51: https://github.com/kfn8dkodemonkey/app.archeryshootfinder/issues/51#issuecomment-7533194728. Do not repost this marker. #51 remains open.
+
+### Venue card empty-value presentation — posted
+
+<!-- asfinder-pending-update: issue-51-venue-card-empty-values-2026-12-08 -->
+
+Updated the card rendering rule per the owner’s latest instruction: every supported listed field and section remains visible; missing values display `Not provided`. Numeric `0` and boolean `false` are preserved as meaningful values (`isMembership: false` remains “No membership required”). Hours entries show explicit missing day/open/close portions as `Not provided`. Venue `contact.membershipUrl` remains absent.
+
+Checks: four focused Node test files passed, Babel parsed `VenueList.js`, static source assertions checked supported field labels and false/zero handling, and `git diff --check` passed. No build, database access, or browser review was run. Owner browser review remains pending.
+
+Posted to #51: https://github.com/kfn8dkodemonkey/app.archeryshootfinder/issues/51#issuecomment-7533754200. Do not repost this marker; issue remains open.
+
+### Venue card section reorganization — posted
+
+<!-- asfinder-pending-update: issue-51-venue-card-section-order-2026-12-08 -->
+
+Reorganized only the Venue card content on `NewLayout`: Header; full-width About; two-column Plan your visit; full-width Shooting facilities; two-column Indoor/Outdoor; two-column Amenities & services; and Shoots & actions. Spotlight now appears in the bottom actions area and remains gated by the existing `isClaimed`-derived helper. Claim Venue and Event/Destination links are preserved. Removed the old Venue-card three-column content grid and vertical borders; the new section borders are horizontal. Filters and card width rules are unchanged.
+
+Checks: four focused Node test files passed; Babel parsed VenueList JSX; PostCSS parsed `global.css`; static source assertions checked section order and Spotlight gating; `git diff --check` passed. No Gatsby/npm command or browser verification was run. Local desktop/mobile/320px review remains pending.
+
+Posted to #51: https://github.com/kfn8dkodemonkey/app.archeryshootfinder/issues/51#issuecomment-7533969315. Do not repost this marker; issue remains open pending rendered review.
 
 Posted progress comment: https://github.com/Kaffeianted-Kodemonkey/app.archeryshootfinder/issues/51#issuecomment-7041981942
 
@@ -245,6 +303,7 @@ Confirmed compatibility gaps for separate review (no fixes authorized here):
 - Association physical `location` is only a legacy Gatsby read field, not in the strict V2 Association schema; the Association-organizer location fallback is therefore not guaranteed by V2.
 - Gatsby currently sources/renders several legacy Shoot fields outside strict V2 (`description`, format/class, skill, bow types, entry fee, registration URL, amenities; plus projected `startTime`/`endTime`, terrain, pricing, currency, prizes, guidelines, and `rulesReg`). The latter fields are not selected by the Events query. Their population in current prepared records is unknown.
 - The UI reads Venue `isMembership` and `contact.membershipUrl` as an event membership requirement, but neither is in strict Venue V2; Association `membership` is Association-level and must not be treated as a Shoot requirement. Venue amenities are V2 facility facts and are separately queried/displayed as facility amenities, not Shoot amenities.
+- **Correction, 2026-12-08:** DataScraper confirmed Venue `contact.membershipUrl` is not part of authoritative V2. It has now been removed from the Venue projection, shared Gatsby `Contact` type, Venue/Events/Spotlight GraphQL queries, and Venue/event/Spotlight rendering. Association `membership` remains. The existing Venue `isMembership` display is unchanged; no replacement URL was added.
 - Strict Shoot V2 has no timezone, cancellation-state field, Shoot-level contact, registration deadline, event amenities, or event restrictions. It does retain the separate `isVerified`, `isDestination`, and `isLeague` flags. The processing contract requires cancellation state to be inspected from linked event details, but it is not persisted in the current strict Shoot schema. Whether these fields are available from sources/populated in legacy records is unknown.
 
 Recommended disposition: keep frontend display/query work and DataScraper contract/data review separate. First agree which source-confirmed optional fields are MVP requirements; then review each proposed contract addition explicitly. Do not compensate in Gatsby with inferred values or normalization. This note is a pending-queue record, not an issue closure or a claim that any missing field is populated.
