@@ -41,7 +41,10 @@ const VENUE_PROJECTION = {
   safetyEtiquette: 1,
   safteyEtiquette: 1,
   location: 1,
-  contact: 1,
+  "contact.phone": 1,
+  "contact.email": 1,
+  "contact.website": 1,
+  "contact.socials": 1,
   hours: 1,
   rangeType: 1,
   targetType: 1,
@@ -474,7 +477,6 @@ exports.createSchemaCustomization = ({ actions }) => {
       phone: String
       email: String
       website: String
-      membershipUrl: String
       socials: [Social]
     }
 
